@@ -1,0 +1,166 @@
+
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FiUser, FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
+
+const SignUp = () => {
+  const navigate = useNavigate()
+
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+  })
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+
+    const existingUser = JSON.parse(
+      localStorage.getItem('roamlyUser')
+    )
+
+    if (existingUser && existingUser.email === formData.email) {
+      alert('An account with this email already exists.')
+      return
+    }
+
+    localStorage.setItem('roamlyUser', JSON.stringify(formData))
+    localStorage.setItem('roamlyLoggedIn', 'true')
+
+    alert('Account created successfully!')
+
+    navigate('/dashboard')
+  }
+
+  return (
+    <div className="min-h-screen grid md:grid-cols-2 bg-white">
+
+      {/* Left side */}
+      <div className="hidden md:block relative">
+        <img
+          src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200"
+          alt="Beautiful holiday apartment"
+          className="w-full h-full object-cover"
+        />
+
+        <div className="absolute inset-0 bg-black/40 flex flex-col justify-end p-12 text-white">
+          <h1 className="text-5xl font-bold leading-tight">
+            Your next adventure starts here.
+          </h1>
+          <p className="mt-4 text-lg">
+            Discover beautiful places and create unforgettable memories with Roamly.
+          </p>
+        </div>
+      </div>
+
+      {/* Right side */}
+      <div className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md">
+
+          <Link to="/" className="text-3xl font-extrabold text-emerald-800">
+            roamly.
+          </Link>
+
+          <h2 className="text-3xl font-bold mt-10 mb-2">
+            Create your account
+          </h2>
+
+          <p className="text-gray-500 mb-8">
+            Join Roamly and start exploring amazing stays.
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">
+                Full Name
+              </label>
+
+              <div className="flex items-center border rounded-xl px-4">
+                <FiUser className="text-gray-400" />
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Enter your full name"
+                  required
+                  className="w-full p-4 outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">
+                Email Address
+              </label>
+
+              <div className="flex items-center border rounded-xl px-4">
+                <FiMail className="text-gray-400" />
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="Enter your email"
+                  required
+                  className="w-full p-4 outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">
+                Password
+              </label>
+
+              <div className="flex items-center border rounded-xl px-4">
+                <FiLock className="text-gray-400" />
+                <input
+                  type="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="Create a password"
+                  minLength="6"
+                  required
+                  className="w-full p-4 outline-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-900 transition"
+            >
+              Create Account <FiArrowRight />
+            </button>
+
+          </form>
+
+          <p className="text-center text-gray-500 mt-7">
+            Already have an account?{' '}
+            <Link to="/login" className="text-emerald-800 font-bold">
+              Login
+            </Link>
+          </p>
+
+          <p className="text-center text-sm text-gray-400 mt-8">
+            © 2026 Roamly. All rights reserved.
+          </p>
+
+        </div>
+      </div>
+
+    </div>
+  )
+}
+
+export default SignUp

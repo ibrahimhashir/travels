@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   FiSearch,
   FiMapPin,
@@ -39,31 +40,27 @@ const destinations = [
   },
 ]
 
-const properties = [
+
+  const properties = [
   {
+    id: 1,
     name: 'Luxury Modern Apartment',
     location: 'Lekki Phase 1, Lagos',
     price: '₦85,000',
-    rating: '4.92',
-    type: 'Apartment',
-    image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900',
   },
   {
+    id: 2,
     name: 'Serene Private Villa',
     location: 'Maitama, Abuja',
     price: '₦120,000',
-    rating: '4.98',
-    type: 'Villa',
-    image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900',
   },
   {
+    id: 3,
     name: 'Cozy Waterfront Retreat',
     location: 'Victoria Island, Lagos',
     price: '₦95,000',
-    rating: '4.85',
-    type: 'Guesthouse',
-    image: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=900',
   },
+
 ]
 
 const experiences = [

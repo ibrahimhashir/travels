@@ -141,9 +141,11 @@ Guests: ${guests}`
             <a href="#host" className="text-sm font-semibold text-gray-700 hover:text-emerald-800">
               Become a host
             </a>
-            <button className="rounded-full bg-emerald-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800">
-              Sign in
-            </button>
+            <Link
+           to="/signup"
+          className="rounded-full bg-emerald-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800">
+           Sign up
+          </Link>
           </div>
 
           <button className="text-2xl text-emerald-900 md:hidden" aria-label="Open menu">

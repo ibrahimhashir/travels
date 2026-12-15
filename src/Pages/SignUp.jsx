@@ -1,7 +1,8 @@
-
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FiUser, FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { auth } from '../firebase/config'
 
 const SignUp = () => {
   const navigate = useNavigate()
@@ -12,6 +13,8 @@ const SignUp = () => {
     password: '',
   })
 
+  const [loading, setLoading] = useState(false)
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -19,24 +22,44 @@ const SignUp = () => {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
-    const existingUser = JSON.parse(
-      localStorage.getItem('roamlyUser')
-    )
+    try {
+      setLoading(true)
 
-    if (existingUser && existingUser.email === formData.email) {
-      alert('An account with this email already exists.')
-      return
+      // Create the account in Firebase Authentication
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      )
+
+      // Save the user's full name to their Firebase profile
+      await updateProfile(userCredential.user, {
+        displayName: formData.name,
+      })
+
+      alert('Account created successfully!')
+
+      navigate('/dashboard')
+
+    } catch (error) {
+      console.error('Sign up error:', error)
+
+      if (error.code === 'auth/email-already-in-use') {
+        alert('An account with this email already exists.')
+      } else if (error.code === 'auth/invalid-email') {
+        alert('Please enter a valid email address.')
+      } else if (error.code === 'auth/weak-password') {
+        alert('Your password must be at least 6 characters.')
+      } else {
+        alert('Something went wrong. Please try again.')
+      }
+
+    } finally {
+      setLoading(false)
     }
-
-    localStorage.setItem('roamlyUser', JSON.stringify(formData))
-    localStorage.setItem('roamlyLoggedIn', 'true')
-
-    alert('Account created successfully!')
-
-    navigate('/dashboard')
   }
 
   return (
@@ -138,9 +161,11 @@ const SignUp = () => {
 
             <button
               type="submit"
-              className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-900 transition"
+              disabled={loading}
+              className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-900 transition disabled:opacity-60"
             >
-              Create Account <FiArrowRight />
+              {loading ? 'Creating Account...' : 'Create Account'}
+              {!loading && <FiArrowRight />}
             </button>
 
           </form>

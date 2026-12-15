@@ -1,7 +1,8 @@
-
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '../firebase/config'
 
 const Login = () => {
   const navigate = useNavigate()
@@ -11,6 +12,8 @@ const Login = () => {
     password: '',
   })
 
+  const [loading, setLoading] = useState(false)
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -18,31 +21,40 @@ const Login = () => {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
-    const savedUser = JSON.parse(
-      localStorage.getItem('roamlyUser')
-    )
+    try {
+      setLoading(true)
 
-    if (!savedUser) {
-      alert('No account found. Please sign up first.')
-      return
+      await signInWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      )
+
+      alert('Login successful!')
+
+      navigate('/dashboard')
+
+    } catch (error) {
+      console.error('Login error:', error)
+
+      if (
+        error.code === 'auth/invalid-credential' ||
+        error.code === 'auth/user-not-found' ||
+        error.code === 'auth/wrong-password'
+      ) {
+        alert('Invalid email or password.')
+      } else if (error.code === 'auth/invalid-email') {
+        alert('Please enter a valid email address.')
+      } else {
+        alert('Something went wrong. Please try again.')
+      }
+
+    } finally {
+      setLoading(false)
     }
-
-    if (
-      savedUser.email !== formData.email ||
-      savedUser.password !== formData.password
-    ) {
-      alert('Invalid email or password.')
-      return
-    }
-
-    localStorage.setItem('roamlyLoggedIn', 'true')
-
-    alert('Login successful!')
-
-    navigate('/dashboard')
   }
 
   return (
@@ -127,9 +139,11 @@ const Login = () => {
 
             <button
               type="submit"
-              className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-900 transition"
+              disabled={loading}
+              className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-900 transition disabled:opacity-60"
             >
-              Login <FiArrowRight />
+              {loading ? 'Logging in...' : 'Login'}
+              {!loading && <FiArrowRight />}
             </button>
 
           </form>

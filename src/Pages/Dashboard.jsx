@@ -1,149 +1,507 @@
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   FiHome,
   FiCalendar,
   FiHeart,
   FiUser,
-  FiSettings,
   FiLogOut,
   FiMapPin,
+  FiCreditCard,
+  FiCompass,
+  FiArrowUpRight,
+  FiSearch,
+  FiChevronRight,
+  FiGlobe,
 } from 'react-icons/fi'
 
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { auth } from '../firebase/config'
+
 const Dashboard = () => {
+  const navigate = useNavigate()
+  const [activeSection, setActiveSection] = useState('Overview')
+  const [user, setUser] = useState(null)
+  const [checkingAuth, setCheckingAuth] = useState(true)
+
+  // Check Firebase authentication
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser)
+      } else {
+        navigate('/login', { replace: true })
+      }
+
+      setCheckingAuth(false)
+    })
+
+    return () => unsubscribe()
+  }, [navigate])
+
+  const firstName = user?.displayName?.split(' ')[0] || 'Traveler'
+  const initial = user?.displayName?.charAt(0)?.toUpperCase() || 'U'
+
+  // Logout
+  const handleLogout = async () => {
+    try {
+      await signOut(auth)
+      navigate('/login', { replace: true })
+    } catch (error) {
+      console.error('Logout error:', error)
+      alert('Unable to log out. Please try again.')
+    }
+  }
+
+  const menuItems = [
+    { name: 'Overview', icon: <FiHome /> },
+    { name: 'My Bookings', icon: <FiCalendar /> },
+    { name: 'Saved Properties', icon: <FiHeart /> },
+    { name: 'My Profile', icon: <FiUser /> },
+    { name: 'Payment History', icon: <FiCreditCard /> },
+  ]
+
+  const SectionHeading = ({ title, description }) => (
+    <div className="mb-8">
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+        {title}
+      </h1>
+      <p className="text-gray-500 mt-2">{description}</p>
+    </div>
+  )
+
+  const EmptyState = ({ icon, title, description }) => (
+    <div className="py-12 text-center">
+      <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl mx-auto mb-5">
+        {icon}
+      </div>
+
+      <h3 className="font-bold text-gray-800">{title}</h3>
+
+      <p className="text-sm text-gray-500 mt-2 max-w-sm mx-auto">
+        {description}
+      </p>
+    </div>
+  )
+
+  // My Bookings
+  const bookingsSection = (
+    <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm">
+      <SectionHeading
+        title="My Bookings"
+        description="View and manage your upcoming reservations."
+      />
+
+      <EmptyState
+        icon={<FiCalendar />}
+        title="No upcoming bookings"
+        description="Your confirmed stays will appear here. Start exploring and plan your next getaway."
+      />
+
+      <div className="text-center">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
+        >
+          Explore Stays <FiArrowUpRight />
+        </Link>
+      </div>
+    </div>
+  )
+
+  // Saved Properties
+  const savedSection = (
+    <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm">
+      <SectionHeading
+        title="Saved Properties"
+        description="All the stays you've saved for future trips."
+      />
+
+      <EmptyState
+        icon={<FiHeart />}
+        title="No saved properties yet"
+        description="Found a place you love? Save it while exploring Roamly and find it here later."
+      />
+
+      <div className="text-center">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
+        >
+          Discover Properties <FiArrowUpRight />
+        </Link>
+      </div>
+    </div>
+  )
+
+  // My Profile
+  const profileSection = (
+    <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm">
+      <SectionHeading
+        title="My Profile"
+        description="View your personal information and manage your account."
+      />
+
+      <div className="max-w-2xl">
+        <div className="bg-emerald-50 rounded-2xl p-6 flex items-center gap-5 mb-8">
+          <div className="w-20 h-20 rounded-full bg-emerald-800 text-white flex items-center justify-center text-3xl font-bold">
+            {initial}
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">
+              {user?.displayName || 'Traveler'}
+            </h2>
+            <p className="text-emerald-800 text-sm mt-1">
+              Roamly Traveler
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="border-b border-gray-100 pb-5">
+            <p className="text-sm text-gray-400 mb-2">Full Name</p>
+            <p className="font-semibold text-gray-800">
+              {user?.displayName || 'Not provided'}
+            </p>
+          </div>
+
+          <div className="border-b border-gray-100 pb-5">
+            <p className="text-sm text-gray-400 mb-2">Email Address</p>
+            <p className="font-semibold text-gray-800">
+              {user?.email || 'Not provided'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={handleLogout}
+          className="mt-8 inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-red-50 text-red-600 font-semibold hover:bg-red-100 transition"
+        >
+          <FiLogOut />
+          Logout
+        </button>
+      </div>
+    </div>
+  )
+
+  // Payment History
+  const paymentsSection = (
+    <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm">
+      <SectionHeading
+        title="Payment History"
+        description="Keep track of your payments and booking transactions."
+      />
+
+      <EmptyState
+        icon={<FiCreditCard />}
+        title="No payment records yet"
+        description="Your completed transactions will appear here when you make a booking."
+      />
+    </div>
+  )
+
+  // Dashboard Overview
+  const overviewSection = (
+    <div className="space-y-8">
+
+      {/* Welcome Banner */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-700 rounded-3xl p-7 md:p-10 text-white">
+        <div className="relative z-10 max-w-xl">
+          <p className="text-emerald-200 text-sm font-semibold tracking-widest uppercase mb-4">
+            Your travel space
+          </p>
+
+          <h1 className="text-3xl md:text-4xl font-bold leading-tight">
+            Welcome back, {firstName}!
+          </h1>
+
+          <p className="text-emerald-100 mt-4 leading-relaxed">
+            Your next adventure starts here. Discover amazing stays,
+            manage your bookings and make every journey memorable.
+          </p>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 mt-7 bg-white text-emerald-900 px-6 py-3 rounded-xl font-bold hover:bg-emerald-50 transition"
+          >
+            Explore Stays <FiArrowUpRight />
+          </Link>
+        </div>
+
+        <div className="absolute -right-12 -bottom-20 w-72 h-72 rounded-full border-[35px] border-white/10" />
+        <div className="absolute right-20 -top-20 w-48 h-48 rounded-full border-[25px] border-white/10" />
+
+        <FiGlobe className="absolute right-10 bottom-8 text-white/10 text-8xl hidden md:block" />
+      </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+          <div className="flex justify-between items-center">
+            <div className="w-12 h-12 bg-emerald-50 text-emerald-800 rounded-xl flex items-center justify-center text-xl">
+              <FiCalendar />
+            </div>
+            <span className="text-xs text-gray-400 font-medium">
+              YOUR ACTIVITY
+            </span>
+          </div>
+
+          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-gray-500 text-sm mt-1">Total Bookings</p>
+        </div>
+
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+          <div className="flex justify-between items-center">
+            <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
+              <FiHeart />
+            </div>
+            <span className="text-xs text-gray-400 font-medium">
+              YOUR COLLECTION
+            </span>
+          </div>
+
+          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-gray-500 text-sm mt-1">Saved Properties</p>
+        </div>
+
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+          <div className="flex justify-between items-center">
+            <div className="w-12 h-12 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center text-xl">
+              <FiCreditCard />
+            </div>
+            <span className="text-xs text-gray-400 font-medium">
+              YOUR TRANSACTIONS
+            </span>
+          </div>
+
+          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-gray-500 text-sm mt-1">Payment History</p>
+        </div>
+      </div>
+
+      {/* Bookings Preview */}
+      <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm">
+        <div className="flex justify-between items-center gap-4 mb-5">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">
+              Your Upcoming Stays
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Keep track of your next adventures.
+            </p>
+          </div>
+
+          <button
+            onClick={() => setActiveSection('My Bookings')}
+            className="text-sm font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1"
+          >
+            View all <FiChevronRight />
+          </button>
+        </div>
+
+        <div className="bg-gray-50 rounded-2xl">
+          <EmptyState
+            icon={<FiMapPin />}
+            title="Your next stay awaits"
+            description="You don't have any upcoming reservations. Find a beautiful place for your next trip."
+          />
+        </div>
+      </div>
+
+      {/* Discover More */}
+      <div className="relative overflow-hidden bg-emerald-50 rounded-3xl p-7 md:p-9 flex flex-col md:flex-row justify-between items-center gap-7">
+        <div className="max-w-lg">
+          <div className="flex items-center gap-2 text-emerald-800 font-semibold text-sm mb-3">
+            <FiCompass />
+            EXPLORE ROAMLY
+          </div>
+
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
+            Somewhere new is waiting for you.
+          </h2>
+
+          <p className="text-gray-600 mt-3 leading-relaxed">
+            Discover comfortable stays, explore new destinations
+            and find the perfect place for your next adventure.
+          </p>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 mt-6 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
+          >
+            Start Exploring <FiArrowUpRight />
+          </Link>
+        </div>
+
+        <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-white flex items-center justify-center text-emerald-800 shrink-0">
+          <FiCompass className="text-6xl md:text-7xl" />
+        </div>
+      </div>
+
+    </div>
+  )
+
+  // Select which content to display
+  const sectionContent = {
+    'Overview': overviewSection,
+    'My Bookings': bookingsSection,
+    'Saved Properties': savedSection,
+    'My Profile': profileSection,
+    'Payment History': paymentsSection,
+  }
+
+  // Authentication loading screen
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f9f8]">
+        <p className="text-emerald-800 font-semibold">
+          Loading your dashboard...
+        </p>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f7f9f8]">
 
-      {/* Navbar */}
-      <nav className="bg-white border-b px-6 py-5">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
+      {/* Desktop Sidebar */}
+      <aside className="fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 z-40 hidden md:flex flex-col">
 
+        <div className="px-7 py-8 border-b border-gray-100">
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
             roamly.
           </Link>
+          <p className="text-xs text-gray-400 mt-2 tracking-wide">
+            YOUR TRAVEL COMPANION
+          </p>
+        </div>
 
-          <Link
-            to="/"
-            className="text-sm font-semibold text-gray-600 hover:text-emerald-800"
+        <div className="px-5 py-8 flex-1">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-5 px-3">
+            Main Menu
+          </p>
+
+          <nav className="space-y-2">
+            {menuItems.map((item) => (
+              <button
+                key={item.name}
+                onClick={() => setActiveSection(item.name)}
+                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition text-left ${
+                  activeSection === item.name
+                    ? 'bg-emerald-800 text-white shadow-md shadow-emerald-900/10'
+                    : 'text-gray-500 hover:bg-emerald-50 hover:text-emerald-800'
+                }`}
+              >
+                <span className="text-lg">{item.icon}</span>
+                <span className="text-sm font-semibold">{item.name}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="p-5 border-t border-gray-100">
+          <div className="flex items-center gap-3 mb-5 px-2">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+              {initial}
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-gray-800 text-sm truncate">
+                {user?.displayName || 'Traveler'}
+              </p>
+              <p className="text-xs text-gray-400">Traveler account</p>
+            </div>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-3 text-red-600 font-semibold text-sm hover:bg-red-50 rounded-xl transition"
           >
-            Explore Stays
-          </Link>
-
-        </div>
-      </nav>
-
-      <div className="max-w-7xl mx-auto px-6 py-10">
-
-        {/* Welcome */}
-        <div className="mb-10">
-          <p className="text-emerald-700 font-semibold mb-2">
-            USER DASHBOARD
-          </p>
-
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900">
-            Welcome back!
-          </h1>
-
-          <p className="text-gray-500 mt-2">
-            Manage your bookings, profile and travel experiences.
-          </p>
+            <FiLogOut />
+            Logout
+          </button>
         </div>
 
-        {/* Dashboard cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      </aside>
 
-          <div className="bg-white p-7 rounded-2xl shadow-sm border">
-            <div className="w-12 h-12 bg-emerald-100 text-emerald-800 rounded-xl flex items-center justify-center mb-5">
-              <FiCalendar size={23} />
-            </div>
+      {/* Main Dashboard */}
+      <main className="md:ml-64 min-h-screen">
 
-            <h2 className="text-xl font-bold">My Bookings</h2>
-            <p className="text-gray-500 text-sm mt-2">
-              View and manage your upcoming stays.
-            </p>
-
-            <p className="text-3xl font-bold mt-5">0</p>
-            <p className="text-gray-400 text-xs">Total bookings</p>
-          </div>
-
-          <div className="bg-white p-7 rounded-2xl shadow-sm border">
-            <div className="w-12 h-12 bg-pink-100 text-pink-700 rounded-xl flex items-center justify-center mb-5">
-              <FiHeart size={23} />
-            </div>
-
-            <h2 className="text-xl font-bold">Saved Properties</h2>
-            <p className="text-gray-500 text-sm mt-2">
-              Find the places you've saved for later.
-            </p>
-
-            <p className="text-3xl font-bold mt-5">0</p>
-            <p className="text-gray-400 text-xs">Saved stays</p>
-          </div>
-
-          <div className="bg-white p-7 rounded-2xl shadow-sm border">
-            <div className="w-12 h-12 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center mb-5">
-              <FiUser size={23} />
-            </div>
-
-            <h2 className="text-xl font-bold">My Profile</h2>
-            <p className="text-gray-500 text-sm mt-2">
-              Manage your personal information.
-            </p>
-
-            <p className="text-sm font-semibold mt-5 text-emerald-800">
-              View Profile →
-            </p>
-          </div>
-
-        </div>
-
-        {/* Explore section */}
-        <div className="mt-12 bg-emerald-900 rounded-3xl p-8 md:p-12 text-white flex flex-col md:flex-row justify-between items-center gap-8">
+        {/* Top Navbar */}
+        <nav className="bg-white border-b border-gray-100 px-5 md:px-8 py-5 flex justify-between items-center sticky top-0 z-30">
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold">
-              Ready for your next adventure?
-            </h2>
+            <Link to="/" className="text-2xl font-extrabold text-emerald-800 md:hidden">
+              roamly.
+            </Link>
 
-            <p className="text-emerald-100 mt-3">
-              Discover beautiful destinations and comfortable stays.
+            <p className="hidden md:block text-sm text-gray-500">
+              Welcome to your personal travel dashboard
             </p>
           </div>
 
-          <Link
-            to="/"
-            className="bg-white text-emerald-900 px-7 py-4 rounded-xl font-bold hover:bg-emerald-50 transition"
-          >
-            Explore Properties
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-emerald-800 transition"
+            >
+              <FiSearch />
+              Explore Stays
+            </Link>
 
-        </div>
-
-        {/* Account section */}
-        <div className="mt-10 bg-white rounded-2xl border p-7">
-
-          <h2 className="text-xl font-bold mb-5">
-            Account Settings
-          </h2>
-
-          <div className="flex flex-col sm:flex-row gap-5">
-
-            <div className="flex items-center gap-3 text-gray-600">
-              <FiSettings />
-              Account preferences
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+              {initial}
             </div>
-
-            <button className="flex items-center gap-3 text-red-600 font-semibold">
-              <FiLogOut />
-              Logout
-            </button>
-
           </div>
 
+        </nav>
+
+        {/* Mobile Navigation */}
+        <div className="md:hidden bg-white border-b border-gray-100 px-4 py-3 overflow-x-auto">
+          <div className="flex gap-2 min-w-max">
+            {menuItems.map((item) => (
+              <button
+                key={item.name}
+                onClick={() => setActiveSection(item.name)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition ${
+                  activeSection === item.name
+                    ? 'bg-emerald-800 text-white'
+                    : 'bg-gray-50 text-gray-600'
+                }`}
+              >
+                {item.icon}
+                {item.name}
+              </button>
+            ))}
+          </div>
         </div>
 
-      </div>
+        {/* Page Content */}
+        <div className="max-w-7xl mx-auto px-5 md:px-8 py-8 md:py-10">
+
+          {/* Page Heading */}
+          {activeSection !== 'Overview' && (
+            <div className="mb-7 flex items-center gap-2 text-sm text-gray-400">
+              <button
+                onClick={() => setActiveSection('Overview')}
+                className="hover:text-emerald-800 transition"
+              >
+                Dashboard
+              </button>
+              <FiChevronRight />
+              <span className="text-emerald-800 font-semibold">
+                {activeSection}
+              </span>
+            </div>
+          )}
+
+          {sectionContent[activeSection]}
+
+        </div>
+
+      </main>
     </div>
   )
 }

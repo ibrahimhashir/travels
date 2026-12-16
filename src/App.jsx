@@ -1,4 +1,3 @@
-
 import React from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
@@ -7,9 +6,15 @@ import PropertyDetails from './Pages/PropertyDetails'
 import SignUp from './Pages/SignUp'
 import Login from './Pages/Login'
 import Dashboard from './Pages/Dashboard'
+import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
+import Stays from './Pages/Stays'
+import Experiences from './Pages/Experiences'
+import Destinations from './Pages/Destinations'
+
 
 function App() {
-  return (
+ return (
+  <SavedPropertiesProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -21,9 +26,16 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         <Route path="/dashboard" element={<Dashboard />} />
-      </Routes>
+
+        <Route path="/stays" element={<Stays />} />
+
+        <Route path="/experiences" element={<Experiences />} />
+
+        <Route path="/destinations" element={<Destinations />} />
+            </Routes>
     </BrowserRouter>
-  )
+  </SavedPropertiesProvider>
+)
 }
 
 export default App

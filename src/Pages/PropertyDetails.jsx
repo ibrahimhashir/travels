@@ -1,6 +1,6 @@
-
 import React from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
+import properties from '../data/properties'
 import {
   FiArrowLeft,
   FiMapPin,
@@ -10,92 +10,9 @@ import {
   FiCheck,
 } from 'react-icons/fi'
 
-const properties = [
-  {
-    id: 1,
-    name: 'Luxury Modern Apartment',
-    location: 'Lekki Phase 1, Lagos',
-    price: 85000,
-    rating: '4.92',
-    type: 'Apartment',
-    guests: 4,
-    bedrooms: 2,
-    beds: 2,
-    bathrooms: 2,
-    images: [
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200',
-      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200',
-      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1200',
-    ],
-    description:
-      'Enjoy a comfortable stay in this beautiful modern apartment located in Lekki. It offers stylish interiors, a relaxing atmosphere and convenient access to restaurants, shopping centres and entertainment.',
-    amenities: [
-      'Free Wi-Fi',
-      'Swimming pool',
-      'Air conditioning',
-      'Kitchen',
-      'Free parking',
-      'Smart TV',
-    ],
-  },
-  {
-    id: 2,
-    name: 'Serene Private Villa',
-    location: 'Maitama, Abuja',
-    price: 120000,
-    rating: '4.98',
-    type: 'Villa',
-    guests: 6,
-    bedrooms: 3,
-    beds: 3,
-    bathrooms: 3,
-    images: [
-      'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1200',
-      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200',
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200',
-    ],
-    description:
-      'Experience privacy and comfort in this elegant villa in Maitama. Perfect for families and groups looking for a peaceful getaway.',
-    amenities: [
-      'Free Wi-Fi',
-      'Private swimming pool',
-      'Air conditioning',
-      'Fully equipped kitchen',
-      'Free parking',
-      'Garden',
-    ],
-  },
-  {
-    id: 3,
-    name: 'Cozy Waterfront Retreat',
-    location: 'Victoria Island, Lagos',
-    price: 95000,
-    rating: '4.85',
-    type: 'Guesthouse',
-    guests: 2,
-    bedrooms: 1,
-    beds: 1,
-    bathrooms: 1,
-    images: [
-      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1200',
-      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200',
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200',
-    ],
-    description:
-      'Relax in this cozy waterfront retreat in Victoria Island. A lovely space for couples or solo travellers who want comfort and easy access to the city.',
-    amenities: [
-      'Free Wi-Fi',
-      'Waterfront view',
-      'Air conditioning',
-      'Kitchen',
-      'Smart TV',
-      'Free parking',
-    ],
-  },
-]
-
 const PropertyDetails = () => {
   const { id } = useParams()
+  const navigate = useNavigate()
 
   const property = properties.find(
     (item) => item.id === Number(id)
@@ -135,67 +52,69 @@ const PropertyDetails = () => {
       <main className="max-w-7xl mx-auto px-6 py-10">
 
         {/* Property heading */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-7">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold">
-              {property.name}
-            </h1>
+        {/* Property heading */}
+<div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-7">
 
-            <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-500">
-              <span className="flex items-center gap-1">
-                <FiMapPin />
-                {property.location}
-              </span>
+  <div>
+    <h1 className="text-3xl md:text-4xl font-bold">
+      {property.name}
+    </h1>
 
-              <span className="flex items-center gap-1">
-                <FiStar className="text-yellow-500" />
-                {property.rating}
-              </span>
+    <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-500">
+      <span className="flex items-center gap-1">
+        <FiMapPin />
+        {property.location}
+      </span>
 
-              <span>{property.type}</span>
-            </div>
-          </div>
+      <span className="flex items-center gap-1">
+        <FiStar className="text-yellow-500" />
+        {property.rating}
+      </span>
 
-          <button className="flex items-center gap-2 border rounded-full px-5 py-3 text-sm font-semibold hover:bg-gray-50">
-            <FiHeart />
-            Save
-          </button>
-        </div>
-
-        {/* Image gallery */}
-      
-{/* Image Gallery */}
-<div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden mb-12">
-
-  <div className="h-[350px] md:h-[430px]">
-    <img
-      src={property.images[0]}
-      alt={property.name}
-      className="w-full h-full object-cover"
-      onError={(e) => {
-        e.currentTarget.style.display = 'none'
-      }}
-    />
+      <span>{property.type}</span>
+    </div>
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <Link
+  to="/signup"
+  onClick={() => console.log('Save link clicked')}
+  className="inline-flex items-center gap-2 border rounded-full px-5 py-3 text-sm font-semibold hover:bg-gray-50 cursor-pointer"
+>
+  <FiHeart />
+  Save
+</Link>
 
-    {property.images.slice(1).map((image, index) => (
-      <div key={index} className="h-[170px] md:h-[208px]">
-        <img
-          src={image}
-          alt={`${property.name} ${index + 2}`}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-          }}
-        />
-      </div>
-    ))}
-
-  </div>
 </div>
 
+        {/* Image Gallery */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden mb-12">
+
+          <div className="h-[350px] md:h-[430px]">
+            <img
+              src={property.images[0]}
+              alt={property.name}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {property.images.slice(1).map((image, index) => (
+              <div key={index} className="h-[170px] md:h-[208px]">
+                <img
+                  src={image}
+                  alt={`${property.name} ${index + 2}`}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Main content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -218,7 +137,7 @@ const PropertyDetails = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-5 text-sm">
                 <div>
                   <FiUsers className="text-emerald-700 text-xl mb-2" />
-                  <p className="font-bold">{property.guests} Guests</p>
+                  <p className="font-bold">{property.maxGuests} Guests</p>
                 </div>
 
                 <div>
@@ -292,7 +211,7 @@ const PropertyDetails = () => {
 
               <select className="w-full border rounded-xl p-3 mb-5 outline-none">
                 {Array.from(
-                  { length: property.guests },
+                  { length: property.maxGuests },
                   (_, index) => (
                     <option key={index} value={index + 1}>
                       {index + 1} {index === 0 ? 'Guest' : 'Guests'}
@@ -301,8 +220,10 @@ const PropertyDetails = () => {
                 )}
               </select>
 
+              {/* Reserve button */}
               <button
-                onClick={() => alert('Booking functionality will be added next!')}
+                type="button"
+                onClick={() => navigate('/signup')}
                 className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold hover:bg-emerald-900 transition"
               >
                 Reserve now

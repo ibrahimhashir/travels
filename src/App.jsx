@@ -9,7 +9,9 @@ import Dashboard from './Pages/Dashboard'
 import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
 import Stays from './Pages/Stays'
 import Experiences from './Pages/Experiences'
+import ExperienceDetails from './Pages/ExperienceDetails'
 import Destinations from './Pages/Destinations'
+import SearchResults from './Pages/SearchResults'
 
 
 function App() {
@@ -31,7 +33,11 @@ function App() {
 
         <Route path="/experiences" element={<Experiences />} />
 
+        <Route path="/experiences/:id" element={<ExperienceDetails />} />
+
         <Route path="/destinations" element={<Destinations />} />
+
+        <Route path="/search" element={<SearchResults />} />
             </Routes>
     </BrowserRouter>
   </SavedPropertiesProvider>

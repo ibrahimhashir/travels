@@ -1,6 +1,6 @@
-
 import React from 'react'
 import { FiArrowRight } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
 import Navbar from '../Components/Navbar'
 
 const destinations = [
@@ -17,20 +17,20 @@ const destinations = [
     image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=700',
   },
   {
-    name: 'Cape Town',
-    country: 'South Africa',
-    stays: '200+ stays',
-    image: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=700',
+    name: 'Port Harcourt',
+    country: 'Nigeria',
+    stays: '60+ stays',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700',
   },
   {
-    name: 'Dubai',
-    country: 'United Arab Emirates',
-    stays: '300+ stays',
-    image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=700',
+    name: 'Ibadan',
+    country: 'Nigeria',
+    stays: '45+ stays',
+    image: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?w=700',
   },
 ]
-
 function Destinations() {
+    const navigate = useNavigate()
   return (
     <>
       <Navbar />
@@ -58,7 +58,12 @@ function Destinations() {
 
         <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
           {destinations.map((destination) => (
-            <div key={destination.name} className="group cursor-pointer">
+            <div
+               key={destination.name}
+               onClick={() =>
+               navigate(`/stays?destination=${encodeURIComponent(destination.name)}`)
+               }
+              className="group cursor-pointer">
               <div className="relative h-64 overflow-hidden rounded-2xl md:h-80">
                 <img
                   src={destination.image}

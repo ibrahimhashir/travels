@@ -1,11 +1,16 @@
+
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { FiUser, FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+} from 'firebase/auth'
 import { auth } from '../firebase/config'
 
 const SignUp = () => {
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [formData, setFormData] = useState({
     name: '',
@@ -28,27 +33,51 @@ const SignUp = () => {
     try {
       setLoading(true)
 
-      // Create the account in Firebase Authentication
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email,
         formData.password
       )
 
-      // Save the user's full name to their Firebase profile
       await updateProfile(userCredential.user, {
         displayName: formData.name,
       })
 
       alert('Account created successfully!')
 
-      navigate('/dashboard')
+      const pendingState = location.state || {}
+
+      if (pendingState.stayBooking) {
+        navigate(
+          pendingState.from ||
+          `/stays/${pendingState.stayBooking.propertyId}`,
+          {
+            replace: true,
+            state: {
+              stayBooking: pendingState.stayBooking,
+            },
+          }
+        )
+      } else if (pendingState.bookExperienceId) {
+        navigate(
+          pendingState.from ||
+          `/experiences/${pendingState.bookExperienceId}`,
+          {
+            replace: true,
+            state: {
+              bookExperienceId: pendingState.bookExperienceId,
+            },
+          }
+        )
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
 
     } catch (error) {
       console.error('Sign up error:', error)
 
       if (error.code === 'auth/email-already-in-use') {
-        alert('An account with this email already exists.')
+        alert('An account with this email already exists. Please login instead.')
       } else if (error.code === 'auth/invalid-email') {
         alert('Please enter a valid email address.')
       } else if (error.code === 'auth/weak-password') {
@@ -56,7 +85,6 @@ const SignUp = () => {
       } else {
         alert('Something went wrong. Please try again.')
       }
-
     } finally {
       setLoading(false)
     }
@@ -64,8 +92,6 @@ const SignUp = () => {
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 bg-white">
-
-      {/* Left side */}
       <div className="hidden md:block relative">
         <img
           src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200"
@@ -83,10 +109,8 @@ const SignUp = () => {
         </div>
       </div>
 
-      {/* Right side */}
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
-
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
             roamly.
           </Link>
@@ -100,7 +124,6 @@ const SignUp = () => {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
             <div>
               <label className="block text-sm font-semibold mb-2">
                 Full Name
@@ -167,12 +190,15 @@ const SignUp = () => {
               {loading ? 'Creating Account...' : 'Create Account'}
               {!loading && <FiArrowRight />}
             </button>
-
           </form>
 
           <p className="text-center text-gray-500 mt-7">
             Already have an account?{' '}
-            <Link to="/login" className="text-emerald-800 font-bold">
+            <Link
+              to="/login"
+              state={location.state}
+              className="text-emerald-800 font-bold"
+            >
               Login
             </Link>
           </p>
@@ -180,12 +206,11 @@ const SignUp = () => {
           <p className="text-center text-sm text-gray-400 mt-8">
             © 2026 Roamly. All rights reserved.
           </p>
-
         </div>
       </div>
-
     </div>
   )
 }
 
 export default SignUp
+

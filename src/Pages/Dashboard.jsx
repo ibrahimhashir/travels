@@ -14,34 +14,122 @@ import {
   FiSearch,
   FiChevronRight,
   FiGlobe,
+  FiClock,
+  FiUsers,
 } from 'react-icons/fi'
 
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { auth } from '../firebase/config'
+import { collection, getDocs } from 'firebase/firestore'
+import { auth, db } from '../firebase/config'
 
 const Dashboard = () => {
   const navigate = useNavigate()
+
   const [activeSection, setActiveSection] = useState('Overview')
   const [user, setUser] = useState(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
+  const [bookings, setBookings] = useState([])
+  const [bookingsLoading, setBookingsLoading] = useState(true)
 
-  // Check Firebase authentication
+  // Load both stay reservations and experience bookings
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
-        setUser(currentUser)
-      } else {
+    let isMounted = true
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) {
+        if (isMounted) {
+          setUser(null)
+          setBookings([])
+          setCheckingAuth(false)
+          setBookingsLoading(false)
+        }
+
         navigate('/login', { replace: true })
+        return
       }
 
-      setCheckingAuth(false)
+      if (isMounted) {
+        setUser(currentUser)
+        setBookingsLoading(true)
+      }
+
+      try {
+        const [experienceSnapshot, staySnapshot] = await Promise.all([
+          getDocs(
+            collection(
+              db,
+              'users',
+              currentUser.uid,
+              'experienceBookings'
+            )
+          ),
+          getDocs(
+            collection(
+              db,
+              'users',
+              currentUser.uid,
+              'stayBookings'
+            )
+          ),
+        ])
+
+        const experienceBookings = experienceSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+          bookingType: 'experience',
+        }))
+
+        const stayBookings = staySnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+          bookingType: 'stay',
+        }))
+
+        const allBookings = [...stayBookings, ...experienceBookings]
+
+        allBookings.sort((a, b) => {
+          const dateA = a.bookedAt?.toDate?.() || new Date(0)
+          const dateB = b.bookedAt?.toDate?.() || new Date(0)
+          return dateB - dateA
+        })
+
+        if (isMounted) {
+          setBookings(allBookings)
+        }
+      } catch (error) {
+        console.error('Error loading bookings:', error)
+
+        if (isMounted) {
+          setBookings([])
+        }
+      } finally {
+        if (isMounted) {
+          setBookingsLoading(false)
+          setCheckingAuth(false)
+        }
+      }
     })
 
-    return () => unsubscribe()
+    return () => {
+      isMounted = false
+      unsubscribe()
+    }
   }, [navigate])
 
   const firstName = user?.displayName?.split(' ')[0] || 'Traveler'
   const initial = user?.displayName?.charAt(0)?.toUpperCase() || 'U'
+
+  const formatPrice = (price) => {
+    if (price === undefined || price === null || price === '') {
+      return 'Price unavailable'
+    }
+
+    if (typeof price === 'number') {
+      return `₦${price.toLocaleString('en-NG')}`
+    }
+
+    return price
+  }
 
   // Logout
   const handleLogout = async () => {
@@ -85,28 +173,142 @@ const Dashboard = () => {
     </div>
   )
 
+  // Individual booking card
+  const BookingCard = ({ booking }) => {
+    const isStay = booking.bookingType === 'stay'
+    const bookingName = isStay
+      ? booking.propertyName
+      : booking.title
+
+    return (
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <img
+          src={booking.image}
+          alt={bookingName || 'Roamly booking'}
+          className="h-48 w-full object-cover"
+        />
+
+        <div className="p-5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+              {isStay ? 'Stay Reservation' : 'Experience'}
+            </span>
+
+            <span className="text-xs font-semibold text-gray-500">
+              {booking.status || 'Booked'}
+            </span>
+          </div>
+
+          <h3 className="mt-3 text-lg font-bold text-gray-900">
+            {bookingName || 'Untitled booking'}
+          </h3>
+
+          <p className="mt-2 flex items-center gap-2 text-sm text-gray-500">
+            <FiMapPin className="text-emerald-700 shrink-0" />
+            {booking.location || 'Location unavailable'}
+          </p>
+
+          {isStay ? (
+            <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
+              <p className="text-sm text-gray-600">
+                <span className="font-semibold text-gray-800">Check-in:</span>{' '}
+                {booking.checkIn || 'Not provided'}
+              </p>
+
+              <p className="text-sm text-gray-600">
+                <span className="font-semibold text-gray-800">Check-out:</span>{' '}
+                {booking.checkOut || 'Not provided'}
+              </p>
+
+              <p className="flex items-center gap-2 text-sm text-gray-600">
+                <FiUsers className="text-emerald-700" />
+                {booking.guests} {Number(booking.guests) === 1 ? 'Guest' : 'Guests'}
+              </p>
+
+              <p className="text-sm text-gray-600">
+                <span className="font-semibold text-gray-800">Duration:</span>{' '}
+                {booking.nights || 0} {Number(booking.nights) === 1 ? 'night' : 'nights'}
+              </p>
+
+              <div className="border-t border-gray-100 pt-3 mt-3">
+                <p className="text-xs text-gray-400">Total reservation price</p>
+                <p className="mt-1 text-xl font-bold text-emerald-900">
+                  {formatPrice(booking.totalPrice)}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-2">
+              <p className="flex items-center gap-2 text-sm text-gray-500">
+                <FiClock className="text-emerald-700" />
+                {booking.duration || 'Duration unavailable'}
+              </p>
+
+              <p className="mt-4 text-xl font-bold text-emerald-900">
+                {formatPrice(booking.price)}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   // My Bookings
   const bookingsSection = (
     <div className="bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm">
       <SectionHeading
         title="My Bookings"
-        description="View and manage your upcoming reservations."
+        description="View and manage your stay reservations and booked experiences."
       />
 
-      <EmptyState
-        icon={<FiCalendar />}
-        title="No upcoming bookings"
-        description="Your confirmed stays will appear here. Start exploring and plan your next getaway."
-      />
+      {bookingsLoading ? (
+        <p className="py-12 text-center text-emerald-800 font-semibold">
+          Loading your bookings...
+        </p>
+      ) : bookings.length === 0 ? (
+        <>
+          <EmptyState
+            icon={<FiCalendar />}
+            title="No bookings yet"
+            description="Your stay reservations and booked experiences will appear here. Start exploring Roamly to plan your next adventure."
+          />
 
-      <div className="text-center">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
-        >
-          Explore Stays <FiArrowUpRight />
-        </Link>
-      </div>
+          <div className="flex flex-col sm:flex-row justify-center gap-3">
+            <Link
+              to="/stays"
+              className="inline-flex items-center justify-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
+            >
+              Explore Stays <FiArrowUpRight />
+            </Link>
+
+            <Link
+              to="/experiences"
+              className="inline-flex items-center justify-center gap-2 border border-emerald-800 text-emerald-800 px-6 py-3 rounded-xl font-semibold hover:bg-emerald-50 transition"
+            >
+              Explore Experiences <FiArrowUpRight />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-3 mb-6">
+            <span className="rounded-full bg-emerald-50 text-emerald-800 px-4 py-2 text-sm font-semibold">
+              {bookings.filter((booking) => booking.bookingType === 'stay').length} Stay Reservations
+            </span>
+
+            <span className="rounded-full bg-blue-50 text-blue-800 px-4 py-2 text-sm font-semibold">
+              {bookings.filter((booking) => booking.bookingType === 'experience').length} Experiences
+            </span>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {bookings.map((booking) => (
+              <BookingCard key={`${booking.bookingType}-${booking.id}`} booking={booking} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 
@@ -197,7 +399,7 @@ const Dashboard = () => {
       <EmptyState
         icon={<FiCreditCard />}
         title="No payment records yet"
-        description="Your completed transactions will appear here when you make a booking."
+        description="Your completed transactions will appear here when you make a payment."
       />
     </div>
   )
@@ -249,7 +451,9 @@ const Dashboard = () => {
             </span>
           </div>
 
-          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-3xl font-bold text-gray-900 mt-6">
+            {bookingsLoading ? '...' : bookings.length}
+          </p>
           <p className="text-gray-500 text-sm mt-1">Total Bookings</p>
         </div>
 
@@ -287,27 +491,72 @@ const Dashboard = () => {
         <div className="flex justify-between items-center gap-4 mb-5">
           <div>
             <h2 className="text-xl font-bold text-gray-900">
-              Your Upcoming Stays
+              Your Recent Bookings
             </h2>
             <p className="text-sm text-gray-500 mt-1">
-              Keep track of your next adventures.
+              Your stay reservations and experiences in one place.
             </p>
           </div>
 
           <button
             onClick={() => setActiveSection('My Bookings')}
-            className="text-sm font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1"
+            className="text-sm font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1 shrink-0"
           >
             View all <FiChevronRight />
           </button>
         </div>
 
-        <div className="bg-gray-50 rounded-2xl">
-          <EmptyState
-            icon={<FiMapPin />}
-            title="Your next stay awaits"
-            description="You don't have any upcoming reservations. Find a beautiful place for your next trip."
-          />
+        <div className="bg-gray-50 rounded-2xl p-4">
+          {bookingsLoading ? (
+            <p className="py-8 text-center text-gray-500">
+              Loading bookings...
+            </p>
+          ) : bookings.length === 0 ? (
+            <EmptyState
+              icon={<FiMapPin />}
+              title="Your next adventure awaits"
+              description="You don't have any bookings yet. Explore Roamly and plan your next trip."
+            />
+          ) : (
+            <div className="space-y-4">
+              {bookings.slice(0, 3).map((booking) => {
+                const isStay = booking.bookingType === 'stay'
+
+                return (
+                  <div
+                    key={`${booking.bookingType}-${booking.id}`}
+                    className="flex items-center gap-4 rounded-xl bg-white p-4"
+                  >
+                    <img
+                      src={booking.image}
+                      alt={isStay ? booking.propertyName : booking.title}
+                      className="h-16 w-16 rounded-xl object-cover shrink-0"
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-gray-900 truncate">
+                          {isStay ? booking.propertyName : booking.title}
+                        </h3>
+
+                        <span className="rounded-full bg-emerald-50 text-emerald-800 px-2 py-1 text-xs font-semibold">
+                          {isStay ? 'Stay' : 'Experience'}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-sm text-gray-500 truncate">
+                        {booking.location}
+                      </p>
+
+                      <p className="mt-1 text-sm font-semibold text-emerald-800">
+                        {formatPrice(isStay ? booking.totalPrice : booking.price)}
+                      </p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -346,7 +595,7 @@ const Dashboard = () => {
 
   // Select which content to display
   const sectionContent = {
-    'Overview': overviewSection,
+    Overview: overviewSection,
     'My Bookings': bookingsSection,
     'Saved Properties': savedSection,
     'My Profile': profileSection,
@@ -481,7 +730,6 @@ const Dashboard = () => {
         {/* Page Content */}
         <div className="max-w-7xl mx-auto px-5 md:px-8 py-8 md:py-10">
 
-          {/* Page Heading */}
           {activeSection !== 'Overview' && (
             <div className="mb-7 flex items-center gap-2 text-sm text-gray-400">
               <button
@@ -507,3 +755,4 @@ const Dashboard = () => {
 }
 
 export default Dashboard
+

@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react'
-import { Link } from 'react-router-dom'
-import properties from '../data/properties'
+import { Link, useNavigate } from 'react-router-dom'
+import properties from '../Data/Properties.jsx'
 import Navbar from '../Components/Navbar'
 import { SavedPropertiesContext } from '../context/SavedPropertiesContext'
 import {
@@ -30,16 +30,16 @@ const destinations = [
     image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=700',
   },
   {
-    name: 'Cape Town',
-    country: 'South Africa',
-    stays: '200+ stays',
-    image: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=700',
-  },
+  name: 'Port Harcourt',
+  country: 'Nigeria',
+  stays: '70+ stays',
+  image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700',
+},
   {
-    name: 'Dubai',
-    country: 'United Arab Emirates',
-    stays: '300+ stays',
-    image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=700',
+    name: 'Oyo',
+    country: 'Nigeria',
+    stays: '60+ stays',
+    image: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?w=700',
   },
 ]
 
@@ -68,6 +68,7 @@ const experiences = [
 ]
 
 const Home = () => {
+  const navigate = useNavigate()
   const { savedProperties, toggleSave } = useContext(SavedPropertiesContext)
 
   const [destination, setDestination] = useState('')
@@ -76,29 +77,29 @@ const Home = () => {
   const [guests, setGuests] = useState('1')
 
   const today = new Date().toISOString().split('T')[0]
+const handleSearch = (event) => {
+  event.preventDefault()
 
-  const handleSearch = (event) => {
-    event.preventDefault()
-
-    if (!destination.trim() || !checkIn || !checkOut) {
-      alert('Please enter a destination and select your check-in and check-out dates.')
-      return
-    }
-
-    if (checkOut <= checkIn) {
-      alert('Check-out date must be after the check-in date.')
-      return
-    }
-
-    alert(
-      `Your search:
-Destination: ${destination}
-Check-in: ${checkIn}
-Check-out: ${checkOut}
-Guests: ${guests}`
-    )
+  if (!destination.trim() || !checkIn || !checkOut) {
+    alert('Please enter a destination and select your check-in and check-out dates.')
+    return
   }
 
+  if (checkOut <= checkIn) {
+    alert('Check-out date must be after the check-in date.')
+    return
+  }
+
+  const searchParams = new URLSearchParams({
+    destination: destination.trim(),
+    checkIn,
+    checkOut,
+    guests,
+  })
+
+  navigate(`/search?${searchParams.toString()}`)
+}
+ 
   return (
     <div className="min-h-screen bg-white text-slate-900">
 

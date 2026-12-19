@@ -1,10 +1,12 @@
 
 import React from 'react'
 import { FiArrowRight } from 'react-icons/fi'
+import { Link } from 'react-router-dom'
 import Navbar from '../Components/Navbar'
 
-const experiences = [
+export const experiences = [
   {
+    id: 1,
     title: 'Explore Lagos Nightlife',
     location: 'Lagos, Nigeria',
     duration: '4 hours',
@@ -12,6 +14,7 @@ const experiences = [
     image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=900',
   },
   {
+    id: 2,
     title: 'African Food Experience',
     location: 'Abuja, Nigeria',
     duration: '3 hours',
@@ -19,11 +22,84 @@ const experiences = [
     image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=900',
   },
   {
+    id: 3,
     title: 'Nature & Adventure Tour',
-    location: 'Cape Town, South Africa',
+    location: 'Port Harcourt, Nigeria',
     duration: '6 hours',
     price: '₦55,000',
     image: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?w=900',
+  },
+  {
+    id: 4,
+    title: 'Beach Relaxation',
+    location: 'Lagos, Nigeria',
+    duration: '5 hours',
+    price: '₦30,000',
+    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900',
+  },
+  {
+    id: 5,
+    title: 'Desert Safari Adventure',
+    location: 'Abuja, Nigeria',
+    duration: '5 hours',
+    price: '₦75,000',
+    image: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=900',
+  },
+  {
+    id: 6,
+    title: 'City & Cultural Tour',
+    location: 'Abuja, Nigeria',
+    duration: '4 hours',
+    price: '₦40,000',
+    image: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=900',
+  },
+  {
+    id: 7,
+    title: 'Luxury Boat Cruise',
+    location: 'Port Harcourt, Nigeria',
+    duration: '2 hours',
+    price: '₦60,000',
+    image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=900',
+  },
+  {
+    id: 8,
+    title: 'Mountain Hiking',
+    location: 'Oyo, Nigeria',
+    duration: '5 hours',
+    price: '₦45,000',
+    image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900',
+  },
+  {
+    id: 9,
+    title: 'Traditional Market Tour',
+    location: 'Oyo, Nigeria',
+    duration: '3 hours',
+    price: '₦20,000',
+    image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=900',
+  },
+  {
+    id: 10,
+    title: 'Waterfall Adventure',
+    location: 'Oyo, Nigeria',
+    duration: '6 hours',
+    price: '₦35,000',
+    image: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?w=900',
+  },
+  {
+    id: 11,
+    title: 'Sunset Experience',
+    location: 'Lagos, Nigeria',
+    duration: '4 hours',
+    price: '₦65,000',
+    image: 'https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?w=900',
+  },
+  {
+    id: 12,
+    title: 'Nature & Wildlife Tour',
+    location: 'Port Harcourt, Nigeria',
+    duration: '5 hours',
+    price: '₦80,000',
+    image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?w=900',
   },
 ]
 
@@ -50,7 +126,7 @@ function Experiences() {
         <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
           {experiences.map((experience) => (
             <div
-              key={experience.title}
+              key={experience.id}
               className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:shadow-xl"
             >
               <div className="h-60 overflow-hidden">
@@ -84,9 +160,13 @@ function Experiences() {
                     </p>
                   </div>
 
-                  <button className="rounded-full bg-emerald-50 p-3 text-emerald-900 transition hover:bg-emerald-900 hover:text-white">
+                  <Link
+                    to={`/experiences/${experience.id}`}
+                    aria-label={`View ${experience.title}`}
+                    className="rounded-full bg-emerald-50 p-3 text-emerald-900 transition hover:bg-emerald-900 hover:text-white"
+                  >
                     <FiArrowRight />
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>

@@ -1,14 +1,20 @@
-
 import React, { useState, useContext } from 'react'
-import { Link } from 'react-router-dom'
-import properties from '../data/properties'
+import { Link, useSearchParams } from 'react-router-dom'
+import properties from '../Data/Properties.jsx'
 import Navbar from '../Components/Navbar'
 import { SavedPropertiesContext } from '../context/SavedPropertiesContext'
 
+const fallbackImage =
+  'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200'
+
 function Stays() {
+  console.log('Properties loaded:', properties.length)
   const { savedProperties, toggleSave } = useContext(SavedPropertiesContext)
 
-  const [search, setSearch] = useState('')
+  const [searchParams] = useSearchParams()
+  const destination = searchParams.get('destination') || ''
+
+  const [search, setSearch] = useState(destination)
   const [selectedType, setSelectedType] = useState('All')
 
   const filteredProperties = properties.filter((property) => {
@@ -53,7 +59,7 @@ function Stays() {
                 className={`rounded-full px-5 py-2 text-sm font-medium ${
                   selectedType === type
                     ? 'bg-emerald-900 text-white'
-                    : 'bg-white text-gray-700 border border-gray-200'
+                    : 'border border-gray-200 bg-white text-gray-700'
                 }`}
               >
                 {type}
@@ -65,15 +71,21 @@ function Stays() {
             {filteredProperties.map((property) => (
               <div
                 key={property.id}
-                className="overflow-hidden rounded-2xl bg-white shadow-sm"
+                className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="relative">
                   <img
-                    src={property.image}
-                    alt={property.name}
-                    className="h-60 w-full object-cover"
-                  />
-
+                       src={property.image?.replace('w=1200', 'w=600')}
+                      alt={property.name}
+                       loading="lazy"
+                       decoding="async"
+                       fetchPriority="low"
+                       className="h-60 w-full object-cover"
+                       onError={(e) => {
+                       e.currentTarget.onerror = null
+                       e.currentTarget.src = fallbackImage
+                       }}
+                    />
                   <button
                     onClick={() => toggleSave(property.id)}
                     aria-label="Save property"
@@ -89,11 +101,13 @@ function Stays() {
                 </div>
 
                 <div className="p-5">
-                  <div className="mb-2 flex justify-between">
+                  <div className="mb-2 flex justify-between gap-3">
                     <h2 className="font-semibold text-gray-900">
                       {property.name}
                     </h2>
-                    <span className="text-sm">★ {property.rating}</span>
+                    <span className="shrink-0 text-sm">
+                      ★ {property.rating}
+                    </span>
                   </div>
 
                   <p className="mb-3 text-sm text-gray-500">
@@ -105,17 +119,17 @@ function Stays() {
                     {property.bathrooms} bathrooms
                   </p>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <p className="font-bold text-emerald-900">
                       ₦{property.price.toLocaleString()}
                       <span className="font-normal text-gray-500">
-                        {' '} / night
+                        {' '}/ night
                       </span>
                     </p>
 
                     <Link
                       to={`/stays/${property.id}`}
-                      className="rounded-full bg-emerald-900 px-4 py-2 text-sm text-white hover:bg-emerald-800"
+                      className="shrink-0 rounded-full bg-emerald-900 px-4 py-2 text-sm text-white hover:bg-emerald-800"
                     >
                       View Details
                     </Link>

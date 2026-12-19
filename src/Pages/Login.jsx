@@ -1,11 +1,13 @@
+
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase/config'
 
 const Login = () => {
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [formData, setFormData] = useState({
     email: '',
@@ -35,7 +37,33 @@ const Login = () => {
 
       alert('Login successful!')
 
-      navigate('/dashboard')
+      const pendingState = location.state || {}
+
+      if (pendingState.stayBooking) {
+        navigate(
+          pendingState.from ||
+          `/stays/${pendingState.stayBooking.propertyId}`,
+          {
+            replace: true,
+            state: {
+              stayBooking: pendingState.stayBooking,
+            },
+          }
+        )
+      } else if (pendingState.bookExperienceId) {
+        navigate(
+          pendingState.from ||
+          `/experiences/${pendingState.bookExperienceId}`,
+          {
+            replace: true,
+            state: {
+              bookExperienceId: pendingState.bookExperienceId,
+            },
+          }
+        )
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
 
     } catch (error) {
       console.error('Login error:', error)
@@ -51,7 +79,6 @@ const Login = () => {
       } else {
         alert('Something went wrong. Please try again.')
       }
-
     } finally {
       setLoading(false)
     }
@@ -59,8 +86,6 @@ const Login = () => {
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 bg-white">
-
-      {/* Left side */}
       <div className="hidden md:block relative">
         <img
           src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1200"
@@ -79,10 +104,8 @@ const Login = () => {
         </div>
       </div>
 
-      {/* Right side */}
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
-
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
             roamly.
           </Link>
@@ -96,7 +119,6 @@ const Login = () => {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
             <div>
               <label className="block text-sm font-semibold mb-2">
                 Email Address
@@ -145,12 +167,15 @@ const Login = () => {
               {loading ? 'Logging in...' : 'Login'}
               {!loading && <FiArrowRight />}
             </button>
-
           </form>
 
           <p className="text-center text-gray-500 mt-7">
             Don't have an account?{' '}
-            <Link to="/signup" className="text-emerald-800 font-bold">
+            <Link
+              to="/signup"
+              state={location.state}
+              className="text-emerald-800 font-bold"
+            >
               Sign Up
             </Link>
           </p>
@@ -158,10 +183,8 @@ const Login = () => {
           <p className="text-center text-sm text-gray-400 mt-8">
             © 2026 Roamly. All rights reserved.
           </p>
-
         </div>
       </div>
-
     </div>
   )
 }

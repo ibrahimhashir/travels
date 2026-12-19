@@ -1,3 +1,4 @@
+
 import React from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
@@ -6,42 +7,43 @@ import PropertyDetails from './Pages/PropertyDetails'
 import SignUp from './Pages/SignUp'
 import Login from './Pages/Login'
 import Dashboard from './Pages/Dashboard'
-import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
 import Stays from './Pages/Stays'
 import Experiences from './Pages/Experiences'
 import ExperienceDetails from './Pages/ExperienceDetails'
 import Destinations from './Pages/Destinations'
 import SearchResults from './Pages/SearchResults'
+import Host from './Pages/Host'
+import AddProperty from './Pages/AddProperty'
+import HostDashboard from './Pages/HostDashboard'
+import EditProperty from './Pages/EditProperty'
 
+import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
 
 function App() {
- return (
-  <SavedPropertiesProvider>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
+  return (
+    <SavedPropertiesProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/stays/:id" element={<PropertyDetails />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/stays" element={<Stays />} />
+          <Route path="/experiences" element={<Experiences />} />
+          <Route path="/experiences/:id" element={<ExperienceDetails />} />
+          <Route path="/destinations" element={<Destinations />} />
+          <Route path="/search" element={<SearchResults />} />
 
-        <Route path="/stays/:id" element={<PropertyDetails />} />
+          <Route path="/host" element={<Host />} />
+          <Route path="/host/add-property" element={<AddProperty />} />
+          <Route path="/host/dashboard" element={<HostDashboard />} />
+          <Route path="/host/edit-property/:id" element={<EditProperty />} />
 
-        <Route path="/signup" element={<SignUp />} />
-
-        <Route path="/login" element={<Login />} />
-
-        <Route path="/dashboard" element={<Dashboard />} />
-
-        <Route path="/stays" element={<Stays />} />
-
-        <Route path="/experiences" element={<Experiences />} />
-
-        <Route path="/experiences/:id" element={<ExperienceDetails />} />
-
-        <Route path="/destinations" element={<Destinations />} />
-
-        <Route path="/search" element={<SearchResults />} />
-            </Routes>
-    </BrowserRouter>
-  </SavedPropertiesProvider>
-)
+        </Routes>
+      </BrowserRouter>
+    </SavedPropertiesProvider>
+  )
 }
 
 export default App

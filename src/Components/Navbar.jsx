@@ -1,3 +1,4 @@
+
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { FiMenu } from 'react-icons/fi'
@@ -15,18 +16,24 @@ function Navbar() {
           <Link to="/stays" className="transition hover:text-emerald-800">
             Find Stays
           </Link>
-         <Link to="/experiences" className="transition hover:text-emerald-800">
-  Experiences
-</Link>
+
+          <Link to="/experiences" className="transition hover:text-emerald-800">
+            Experiences
+          </Link>
+
           <Link to="/destinations" className="transition hover:text-emerald-800">
-  Destinations
-</Link>
+            Destinations
+          </Link>
         </div>
 
         <div className="hidden items-center gap-5 md:flex">
-          <a href="/#host" className="text-sm font-semibold text-gray-700 hover:text-emerald-800">
+          <Link
+            to="/host"
+            className="text-sm font-semibold text-gray-700 transition hover:text-emerald-800"
+          >
             Become a host
-          </a>
+          </Link>
+
           <Link
             to="/signup"
             className="rounded-full bg-emerald-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
@@ -35,9 +42,13 @@ function Navbar() {
           </Link>
         </div>
 
-        <button className="text-2xl text-emerald-900 md:hidden" aria-label="Open menu">
+        <button
+          className="text-2xl text-emerald-900 md:hidden"
+          aria-label="Open menu"
+        >
           <FiMenu />
         </button>
+
       </div>
     </nav>
   )

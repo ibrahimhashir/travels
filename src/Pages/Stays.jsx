@@ -1,4 +1,5 @@
-import React, { useState, useContext } from 'react'
+
+import React, { useState, useContext, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import properties from '../Data/Properties.jsx'
 import Navbar from '../Components/Navbar'
@@ -8,7 +9,6 @@ const fallbackImage =
   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200'
 
 function Stays() {
-  console.log('Properties loaded:', properties.length)
   const { savedProperties, toggleSave } = useContext(SavedPropertiesContext)
 
   const [searchParams] = useSearchParams()
@@ -16,14 +16,40 @@ function Stays() {
 
   const [search, setSearch] = useState(destination)
   const [selectedType, setSelectedType] = useState('All')
+  const [hostProperties, setHostProperties] = useState([])
 
-  const filteredProperties = properties.filter((property) => {
+  // Load properties added by hosts
+  useEffect(() => {
+    const saved =
+      JSON.parse(localStorage.getItem('hostProperties')) || []
+
+    setHostProperties(saved)
+  }, [])
+
+  // Combine existing properties with host properties
+  const allProperties = [
+    ...properties,
+    ...hostProperties.map(property => ({
+      ...property,
+      rating: 'New',
+      bedrooms: property.bedrooms || 0,
+      beds: property.beds || 0,
+      bathrooms: property.bathrooms || 0,
+      price: Number(property.price)
+    }))
+  ]
+
+  // Search and filter
+  const filteredProperties = allProperties.filter(property => {
     const matchesSearch =
-      property.location.toLowerCase().includes(search.toLowerCase()) ||
-      property.name.toLowerCase().includes(search.toLowerCase())
+      property.location?.toLowerCase().includes(search.toLowerCase()) ||
+      property.name?.toLowerCase().includes(search.toLowerCase())
+
+    const propertyType =
+      property.type === 'Guest House' ? 'Guesthouse' : property.type
 
     const matchesType =
-      selectedType === 'All' || property.type === selectedType
+      selectedType === 'All' || propertyType === selectedType
 
     return matchesSearch && matchesType
   })
@@ -52,7 +78,7 @@ function Stays() {
           />
 
           <div className="mb-8 flex flex-wrap gap-3">
-            {['All', 'Apartment', 'Villa', 'Guesthouse'].map((type) => (
+            {['All', 'Apartment', 'Villa', 'Guesthouse', 'Hotel'].map(type => (
               <button
                 key={type}
                 onClick={() => setSelectedType(type)}
@@ -68,24 +94,25 @@ function Stays() {
           </div>
 
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property) => (
+
+            {filteredProperties.map(property => (
               <div
                 key={property.id}
                 className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
+
                 <div className="relative">
                   <img
-                       src={property.image?.replace('w=1200', 'w=600')}
-                      alt={property.name}
-                       loading="lazy"
-                       decoding="async"
-                       fetchPriority="low"
-                       className="h-60 w-full object-cover"
-                       onError={(e) => {
-                       e.currentTarget.onerror = null
-                       e.currentTarget.src = fallbackImage
-                       }}
-                    />
+                    src={property.image || fallbackImage}
+                    alt={property.name}
+                    loading="lazy"
+                    className="h-60 w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = fallbackImage
+                    }}
+                  />
+
                   <button
                     onClick={() => toggleSave(property.id)}
                     aria-label="Save property"
@@ -101,12 +128,14 @@ function Stays() {
                 </div>
 
                 <div className="p-5">
+
                   <div className="mb-2 flex justify-between gap-3">
                     <h2 className="font-semibold text-gray-900">
                       {property.name}
                     </h2>
+
                     <span className="shrink-0 text-sm">
-                      ★ {property.rating}
+                      ★ {property.rating || 'New'}
                     </span>
                   </div>
 
@@ -121,7 +150,7 @@ function Stays() {
 
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-bold text-emerald-900">
-                      ₦{property.price.toLocaleString()}
+                      ₦{Number(property.price).toLocaleString()}
                       <span className="font-normal text-gray-500">
                         {' '}/ night
                       </span>
@@ -134,9 +163,17 @@ function Stays() {
                       View Details
                     </Link>
                   </div>
+
+                  {hostProperties.some(item => item.id === property.id) && (
+                    <p className="mt-3 text-xs font-semibold text-emerald-700">
+                      Listed by a Roamly host
+                    </p>
+                  )}
+
                 </div>
               </div>
             ))}
+
           </div>
 
           {filteredProperties.length === 0 && (

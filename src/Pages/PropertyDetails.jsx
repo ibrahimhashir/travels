@@ -65,9 +65,35 @@ const PropertyDetails = () => {
 
   const processedBooking = useRef(false)
 
-  const property = properties.find(
-    (item) => item.id === Number(id)
+  // Get properties added by hosts from localStorage
+  const hostProperties =
+    JSON.parse(localStorage.getItem('hostProperties')) || []
+
+  // Combine original properties with host properties
+  const allProperties = [...properties, ...hostProperties]
+
+  // Find the selected property
+  const foundProperty = allProperties.find(
+    (item) => String(item.id) === String(id)
   )
+
+  // Set default values for properties added by hosts
+  const property = foundProperty
+    ? {
+        ...foundProperty,
+        price: Number(foundProperty.price) || 0,
+        rating: foundProperty.rating || 'New',
+        maxGuests: Number(foundProperty.maxGuests) || 4,
+        bedrooms: foundProperty.bedrooms ?? 0,
+        beds: foundProperty.beds ?? 0,
+        bathrooms: foundProperty.bathrooms ?? 0,
+        amenities: Array.isArray(foundProperty.amenities)
+          ? foundProperty.amenities
+          : [],
+        description:
+          foundProperty.description || 'No description provided yet.',
+      }
+    : null
 
   // Complete a pending reservation after login or sign-up
   useEffect(() => {
@@ -115,8 +141,8 @@ const PropertyDetails = () => {
           Property not found
         </h1>
 
-        <Link to="/" className="text-emerald-700 font-semibold">
-          Return to Home
+        <Link to="/stays" className="text-emerald-700 font-semibold">
+          Return to Stays
         </Link>
       </div>
     )
@@ -218,11 +244,11 @@ const PropertyDetails = () => {
           </Link>
 
           <Link
-            to="/"
+            to="/stays"
             className="flex items-center gap-2 text-sm font-semibold hover:text-emerald-700"
           >
             <FiArrowLeft />
-            Back to home
+            Back to stays
           </Link>
         </div>
       </nav>
@@ -360,15 +386,21 @@ const PropertyDetails = () => {
             </h2>
 
             <div className="grid grid-cols-2 gap-5 mb-10">
-              {property.amenities.map((amenity, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 text-gray-600"
-                >
-                  <FiCheck className="text-emerald-700" />
-                  {amenity}
-                </div>
-              ))}
+              {property.amenities.length > 0 ? (
+                property.amenities.map((amenity, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-3 text-gray-600"
+                  >
+                    <FiCheck className="text-emerald-700" />
+                    {amenity}
+                  </div>
+                ))
+              ) : (
+                <p className="text-gray-500">
+                  No amenities listed yet.
+                </p>
+              )}
             </div>
 
           </div>

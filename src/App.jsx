@@ -1,4 +1,3 @@
-
 import React from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
@@ -16,6 +15,9 @@ import Host from './Pages/Host'
 import AddProperty from './Pages/AddProperty'
 import HostDashboard from './Pages/HostDashboard'
 import EditProperty from './Pages/EditProperty'
+import AdminDashboard from './Pages/AdminDashboard'
+import Payment from './Pages/Payment'
+import PaymentSuccess from './Pages/PaymentSuccess'
 
 import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
 
@@ -29,6 +31,8 @@ function App() {
           <Route path="/signup" element={<SignUp />} />
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/payment" element={<Payment />} />
+
           <Route path="/stays" element={<Stays />} />
           <Route path="/experiences" element={<Experiences />} />
           <Route path="/experiences/:id" element={<ExperienceDetails />} />
@@ -39,7 +43,9 @@ function App() {
           <Route path="/host/add-property" element={<AddProperty />} />
           <Route path="/host/dashboard" element={<HostDashboard />} />
           <Route path="/host/edit-property/:id" element={<EditProperty />} />
+          <Route path="/payment-success" element={<PaymentSuccess />} />
 
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
       </BrowserRouter>
     </SavedPropertiesProvider>

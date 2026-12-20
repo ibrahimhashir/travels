@@ -31,7 +31,6 @@ const Dashboard = () => {
   const [bookings, setBookings] = useState([])
   const [bookingsLoading, setBookingsLoading] = useState(true)
 
-  // Load both stay reservations and experience bookings
   useEffect(() => {
     let isMounted = true
 
@@ -56,20 +55,10 @@ const Dashboard = () => {
       try {
         const [experienceSnapshot, staySnapshot] = await Promise.all([
           getDocs(
-            collection(
-              db,
-              'users',
-              currentUser.uid,
-              'experienceBookings'
-            )
+            collection(db, 'users', currentUser.uid, 'experienceBookings')
           ),
           getDocs(
-            collection(
-              db,
-              'users',
-              currentUser.uid,
-              'stayBookings'
-            )
+            collection(db, 'users', currentUser.uid, 'stayBookings')
           ),
         ])
 
@@ -88,8 +77,8 @@ const Dashboard = () => {
         const allBookings = [...stayBookings, ...experienceBookings]
 
         allBookings.sort((a, b) => {
-          const dateA = a.bookedAt?.toDate?.() || new Date(0)
-          const dateB = b.bookedAt?.toDate?.() || new Date(0)
+          const dateA = getTimestampDate(a.bookedAt) || new Date(0)
+          const dateB = getTimestampDate(b.bookedAt) || new Date(0)
           return dateB - dateA
         })
 
@@ -99,9 +88,7 @@ const Dashboard = () => {
       } catch (error) {
         console.error('Error loading bookings:', error)
 
-        if (isMounted) {
-          setBookings([])
-        }
+        if (isMounted) setBookings([])
       } finally {
         if (isMounted) {
           setBookingsLoading(false)
@@ -116,8 +103,62 @@ const Dashboard = () => {
     }
   }, [navigate])
 
+  // Convert Firestore timestamps or JavaScript dates
+  const getTimestampDate = (timestamp) => {
+    if (!timestamp) return null
+
+    if (typeof timestamp.toDate === 'function') {
+      return timestamp.toDate()
+    }
+
+    if (timestamp instanceof Date) {
+      return timestamp
+    }
+
+    if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+      const date = new Date(timestamp)
+      return Number.isNaN(date.getTime()) ? null : date
+    }
+
+    return null
+  }
+
+  const formatDate = (timestamp) => {
+    const date = getTimestampDate(timestamp)
+
+    if (!date) return 'Date unavailable'
+
+    return date.toLocaleDateString('en-NG', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    })
+  }
+
+  const formatTime = (timestamp) => {
+    const date = getTimestampDate(timestamp)
+
+    if (!date) return 'Time unavailable'
+
+    return date.toLocaleTimeString('en-NG', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    })
+  }
+
   const firstName = user?.displayName?.split(' ')[0] || 'Traveler'
   const initial = user?.displayName?.charAt(0)?.toUpperCase() || 'U'
+
+  // Include all payment records, not just Paid transactions
+  const paymentRecords = bookings.filter(
+    (booking) =>
+      Boolean(booking.paymentStatus) ||
+      Boolean(booking.paymentReference) ||
+      Boolean(booking.paymentAttemptedAt) ||
+      Boolean(booking.paidAt)
+  )
 
   const formatPrice = (price) => {
     if (price === undefined || price === null || price === '') {
@@ -131,7 +172,23 @@ const Dashboard = () => {
     return price
   }
 
-  // Logout
+  const getPaymentStatusStyle = (status) => {
+    switch ((status || '').toLowerCase()) {
+      case 'paid':
+        return 'bg-emerald-50 text-emerald-800'
+
+      case 'failed':
+        return 'bg-red-50 text-red-700'
+
+      case 'pending':
+      case 'pending verification':
+        return 'bg-amber-50 text-amber-800'
+
+      default:
+        return 'bg-gray-100 text-gray-600'
+    }
+  }
+
   const handleLogout = async () => {
     try {
       await signOut(auth)
@@ -173,12 +230,9 @@ const Dashboard = () => {
     </div>
   )
 
-  // Individual booking card
   const BookingCard = ({ booking }) => {
     const isStay = booking.bookingType === 'stay'
-    const bookingName = isStay
-      ? booking.propertyName
-      : booking.title
+    const bookingName = isStay ? booking.propertyName : booking.title
 
     return (
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -304,7 +358,10 @@ const Dashboard = () => {
 
           <div className="grid gap-5 md:grid-cols-2">
             {bookings.map((booking) => (
-              <BookingCard key={`${booking.bookingType}-${booking.id}`} booking={booking} />
+              <BookingCard
+                key={`${booking.bookingType}-${booking.id}`}
+                booking={booking}
+              />
             ))}
           </div>
         </>
@@ -355,6 +412,7 @@ const Dashboard = () => {
             <h2 className="text-xl font-bold text-gray-900">
               {user?.displayName || 'Traveler'}
             </h2>
+
             <p className="text-emerald-800 text-sm mt-1">
               Roamly Traveler
             </p>
@@ -396,19 +454,104 @@ const Dashboard = () => {
         description="Keep track of your payments and booking transactions."
       />
 
-      <EmptyState
-        icon={<FiCreditCard />}
-        title="No payment records yet"
-        description="Your completed transactions will appear here when you make a payment."
-      />
+      {bookingsLoading ? (
+        <p className="py-12 text-center text-emerald-800 font-semibold">
+          Loading payment records...
+        </p>
+      ) : paymentRecords.length === 0 ? (
+        <EmptyState
+          icon={<FiCreditCard />}
+          title="No payment records yet"
+          description="Your transactions will appear here when you make a payment."
+        />
+      ) : (
+        <div className="space-y-4">
+          {paymentRecords.map((payment) => {
+            const paymentTimestamp =
+              payment.paidAt ||
+              payment.paymentAttemptedAt ||
+              payment.bookedAt
+
+            return (
+              <div
+                key={payment.id}
+                className="border border-gray-100 rounded-2xl p-5 hover:shadow-sm transition"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center text-xl">
+                      <FiCreditCard />
+                    </div>
+
+                    <div>
+                      <h3 className="font-bold text-gray-900">
+                        {payment.propertyName || payment.title || 'Booking Payment'}
+                      </h3>
+
+                      <p className="text-sm text-gray-500 mt-1">
+                        {payment.paymentMethod || 'Payment method unavailable'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="sm:text-right">
+                    <p className="text-xl font-bold text-emerald-900">
+                      {formatPrice(payment.totalPrice ?? payment.price)}
+                    </p>
+
+                    <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${getPaymentStatusStyle(payment.paymentStatus)}`}>
+                      {payment.paymentStatus || 'Unknown'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="border-t border-gray-100 mt-5 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-gray-400">Transaction reference</p>
+                    <p className="font-medium text-gray-700 break-all">
+                      {payment.paymentReference || 'Not available'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">Payment date</p>
+                    <p className="font-medium text-gray-700">
+                      {formatDate(paymentTimestamp)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">Payment time</p>
+                    <p className="font-medium text-gray-700 flex items-center gap-2">
+                      <FiClock className="text-emerald-700" />
+                      {formatTime(paymentTimestamp)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">Booking type</p>
+                    <p className="font-medium text-gray-700">
+                      {payment.bookingType === 'stay' ? 'Stay Reservation' : 'Experience'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="mt-6 bg-amber-50 border border-amber-100 rounded-xl p-4">
+        <p className="text-sm text-amber-800">
+          Payment records show the timestamps saved by Roamly. A Pending status means payment verification is still outstanding.
+        </p>
+      </div>
     </div>
   )
 
   // Dashboard Overview
   const overviewSection = (
     <div className="space-y-8">
-
-      {/* Welcome Banner */}
       <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-700 rounded-3xl p-7 md:p-10 text-white">
         <div className="relative z-10 max-w-xl">
           <p className="text-emerald-200 text-sm font-semibold tracking-widest uppercase mb-4">
@@ -438,17 +581,13 @@ const Dashboard = () => {
         <FiGlobe className="absolute right-10 bottom-8 text-white/10 text-8xl hidden md:block" />
       </div>
 
-      {/* Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-
         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
           <div className="flex justify-between items-center">
             <div className="w-12 h-12 bg-emerald-50 text-emerald-800 rounded-xl flex items-center justify-center text-xl">
               <FiCalendar />
             </div>
-            <span className="text-xs text-gray-400 font-medium">
-              YOUR ACTIVITY
-            </span>
+            <span className="text-xs text-gray-400 font-medium">YOUR ACTIVITY</span>
           </div>
 
           <p className="text-3xl font-bold text-gray-900 mt-6">
@@ -462,9 +601,7 @@ const Dashboard = () => {
             <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
               <FiHeart />
             </div>
-            <span className="text-xs text-gray-400 font-medium">
-              YOUR COLLECTION
-            </span>
+            <span className="text-xs text-gray-400 font-medium">YOUR COLLECTION</span>
           </div>
 
           <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
@@ -476,23 +613,20 @@ const Dashboard = () => {
             <div className="w-12 h-12 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center text-xl">
               <FiCreditCard />
             </div>
-            <span className="text-xs text-gray-400 font-medium">
-              YOUR TRANSACTIONS
-            </span>
+            <span className="text-xs text-gray-400 font-medium">YOUR TRANSACTIONS</span>
           </div>
 
-          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-3xl font-bold text-gray-900 mt-6">
+            {bookingsLoading ? '...' : paymentRecords.length}
+          </p>
           <p className="text-gray-500 text-sm mt-1">Payment History</p>
         </div>
       </div>
 
-      {/* Bookings Preview */}
       <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm">
         <div className="flex justify-between items-center gap-4 mb-5">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">
-              Your Recent Bookings
-            </h2>
+            <h2 className="text-xl font-bold text-gray-900">Your Recent Bookings</h2>
             <p className="text-sm text-gray-500 mt-1">
               Your stay reservations and experiences in one place.
             </p>
@@ -508,9 +642,7 @@ const Dashboard = () => {
 
         <div className="bg-gray-50 rounded-2xl p-4">
           {bookingsLoading ? (
-            <p className="py-8 text-center text-gray-500">
-              Loading bookings...
-            </p>
+            <p className="py-8 text-center text-gray-500">Loading bookings...</p>
           ) : bookings.length === 0 ? (
             <EmptyState
               icon={<FiMapPin />}
@@ -560,7 +692,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Discover More */}
       <div className="relative overflow-hidden bg-emerald-50 rounded-3xl p-7 md:p-9 flex flex-col md:flex-row justify-between items-center gap-7">
         <div className="max-w-lg">
           <div className="flex items-center gap-2 text-emerald-800 font-semibold text-sm mb-3">
@@ -589,11 +720,9 @@ const Dashboard = () => {
           <FiCompass className="text-6xl md:text-7xl" />
         </div>
       </div>
-
     </div>
   )
 
-  // Select which content to display
   const sectionContent = {
     Overview: overviewSection,
     'My Bookings': bookingsSection,
@@ -602,7 +731,6 @@ const Dashboard = () => {
     'Payment History': paymentsSection,
   }
 
-  // Authentication loading screen
   if (checkingAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f7f9f8]">
@@ -615,10 +743,7 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-[#f7f9f8]">
-
-      {/* Desktop Sidebar */}
       <aside className="fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 z-40 hidden md:flex flex-col">
-
         <div className="px-7 py-8 border-b border-gray-100">
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
             roamly.
@@ -656,6 +781,7 @@ const Dashboard = () => {
             <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
               {initial}
             </div>
+
             <div className="min-w-0">
               <p className="font-semibold text-gray-800 text-sm truncate">
                 {user?.displayName || 'Traveler'}
@@ -672,20 +798,14 @@ const Dashboard = () => {
             Logout
           </button>
         </div>
-
       </aside>
 
-      {/* Main Dashboard */}
       <main className="md:ml-64 min-h-screen">
-
-        {/* Top Navbar */}
         <nav className="bg-white border-b border-gray-100 px-5 md:px-8 py-5 flex justify-between items-center sticky top-0 z-30">
-
           <div>
             <Link to="/" className="text-2xl font-extrabold text-emerald-800 md:hidden">
               roamly.
             </Link>
-
             <p className="hidden md:block text-sm text-gray-500">
               Welcome to your personal travel dashboard
             </p>
@@ -704,10 +824,8 @@ const Dashboard = () => {
               {initial}
             </div>
           </div>
-
         </nav>
 
-        {/* Mobile Navigation */}
         <div className="md:hidden bg-white border-b border-gray-100 px-4 py-3 overflow-x-auto">
           <div className="flex gap-2 min-w-max">
             {menuItems.map((item) => (
@@ -727,9 +845,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Page Content */}
         <div className="max-w-7xl mx-auto px-5 md:px-8 py-8 md:py-10">
-
           {activeSection !== 'Overview' && (
             <div className="mb-7 flex items-center gap-2 text-sm text-gray-400">
               <button
@@ -738,7 +854,9 @@ const Dashboard = () => {
               >
                 Dashboard
               </button>
+
               <FiChevronRight />
+
               <span className="text-emerald-800 font-semibold">
                 {activeSection}
               </span>
@@ -746,13 +864,10 @@ const Dashboard = () => {
           )}
 
           {sectionContent[activeSection]}
-
         </div>
-
       </main>
     </div>
   )
 }
 
 export default Dashboard
-

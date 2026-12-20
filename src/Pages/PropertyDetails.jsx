@@ -6,6 +6,7 @@ import {
   useNavigate,
   useLocation,
 } from 'react-router-dom'
+
 import {
   FiArrowLeft,
   FiMapPin,
@@ -13,20 +14,23 @@ import {
   FiUsers,
   FiHeart,
   FiCheck,
+  FiHome,
+  FiCalendar,
+  FiShield,
 } from 'react-icons/fi'
 
 import { onAuthStateChanged } from 'firebase/auth'
-import {
-  collection,
-  addDoc,
-  serverTimestamp,
-} from 'firebase/firestore'
 
 import properties from '../Data/Properties.jsx'
-import { auth, db } from '../firebase/config'
+import { auth } from '../firebase/config'
 
 const fallbackImage =
-  'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=75'
+  'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=85'
+
+const extraImages = [
+  'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200&q=85',
+  'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1200&q=85',
+]
 
 const getToday = () => {
   const date = new Date()
@@ -37,21 +41,8 @@ const getToday = () => {
   return `${year}-${month}-${day}`
 }
 
-// Save a stay reservation to Firestore
-const saveStayBooking = async (user, reservation) => {
-  const bookingsRef = collection(
-    db,
-    'users',
-    user.uid,
-    'stayBookings'
-  )
-
-  await addDoc(bookingsRef, {
-    ...reservation,
-    bookedAt: serverTimestamp(),
-    status: 'Booked',
-  })
-}
+const formatPrice = (price) =>
+  Number(price || 0).toLocaleString('en-NG')
 
 const PropertyDetails = () => {
   const { id } = useParams()
@@ -61,29 +52,34 @@ const PropertyDetails = () => {
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
   const [guests, setGuests] = useState(1)
-  const [bookingLoading, setBookingLoading] = useState(false)
 
   const processedBooking = useRef(false)
 
-  // Get properties added by hosts from localStorage
-  const hostProperties =
-    JSON.parse(localStorage.getItem('hostProperties')) || []
+  // Get properties added by hosts
+  let hostProperties = []
 
-  // Combine original properties with host properties
+  try {
+    hostProperties =
+      JSON.parse(localStorage.getItem('hostProperties')) || []
+  } catch (error) {
+    console.error('Unable to load host properties:', error)
+  }
+
   const allProperties = [...properties, ...hostProperties]
 
-  // Find the selected property
   const foundProperty = allProperties.find(
     (item) => String(item.id) === String(id)
   )
 
-  // Set default values for properties added by hosts
   const property = foundProperty
     ? {
         ...foundProperty,
         price: Number(foundProperty.price) || 0,
         rating: foundProperty.rating || 'New',
-        maxGuests: Number(foundProperty.maxGuests) || 4,
+        maxGuests: Math.max(
+          1,
+          Number(foundProperty.maxGuests) || 4
+        ),
         bedrooms: foundProperty.bedrooms ?? 0,
         beds: foundProperty.beds ?? 0,
         bathrooms: foundProperty.bathrooms ?? 0,
@@ -91,44 +87,34 @@ const PropertyDetails = () => {
           ? foundProperty.amenities
           : [],
         description:
-          foundProperty.description || 'No description provided yet.',
+          foundProperty.description ||
+          'Enjoy a comfortable and relaxing stay at this beautiful property.',
       }
     : null
 
-  // Complete a pending reservation after login or sign-up
+  // Continue to payment after login or sign-up
   useEffect(() => {
     const pendingReservation = location.state?.stayBooking
 
     if (
       !pendingReservation ||
-      Number(pendingReservation.propertyId) !== Number(id) ||
+      String(pendingReservation.propertyId) !== String(id) ||
       processedBooking.current
     ) {
       return
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser || processedBooking.current) return
 
       processedBooking.current = true
-      setBookingLoading(true)
 
-      try {
-        await saveStayBooking(currentUser, pendingReservation)
-
-        alert('Your stay has been added to My Bookings!')
-
-        navigate('/dashboard', {
-          replace: true,
-          state: { bookingSuccess: true },
-        })
-      } catch (error) {
-        console.error('Stay booking error:', error)
-        alert('Unable to save your reservation. Please try again.')
-        processedBooking.current = false
-      } finally {
-        setBookingLoading(false)
-      }
+      navigate('/payment', {
+        replace: true,
+        state: {
+          stayBooking: pendingReservation,
+        },
+      })
     })
 
     return () => unsubscribe()
@@ -136,38 +122,51 @@ const PropertyDetails = () => {
 
   if (!property) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <h1 className="text-3xl font-bold mb-4">
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
+        <FiHome className="text-emerald-800 text-5xl mb-5" />
+
+        <h1 className="text-3xl font-bold mb-3">
           Property not found
         </h1>
 
-        <Link to="/stays" className="text-emerald-700 font-semibold">
-          Return to Stays
+        <p className="text-gray-500 mb-6">
+          Sorry, we couldn't find the property you are looking for.
+        </p>
+
+        <Link
+          to="/stays"
+          className="bg-emerald-900 text-white px-6 py-3 rounded-xl font-semibold"
+        >
+          Explore stays
         </Link>
       </div>
     )
   }
 
+  // Prepare property images
   const galleryImages = [
-    ...new Set(
-      (Array.isArray(property.images) ? property.images : [])
-        .filter(Boolean)
-    ),
+    ...new Set([
+      ...(Array.isArray(property.images) ? property.images : []),
+      property.image,
+    ].filter(Boolean)),
   ]
 
-  if (property.image && !galleryImages.includes(property.image)) {
-    galleryImages.unshift(property.image)
-  }
+  const imagesToShow = [...galleryImages]
 
-  const imagesToShow = galleryImages.length
-    ? galleryImages.slice(0, 3)
-    : [fallbackImage]
+  while (imagesToShow.length < 3) {
+    imagesToShow.push(
+      extraImages[imagesToShow.length - galleryImages.length] ||
+      fallbackImage
+    )
+  }
 
   const handleImageError = (event) => {
-    event.currentTarget.onerror = null
-    event.currentTarget.src = fallbackImage
+    if (!event.currentTarget.src.includes('photo-1600607687939')) {
+      event.currentTarget.src = fallbackImage
+    }
   }
 
+  // Calculate booking price
   const nights =
     checkIn && checkOut
       ? Math.round(
@@ -179,7 +178,8 @@ const PropertyDetails = () => {
 
   const totalPrice = property.price * nights
 
-  const handleBooking = async () => {
+  // Continue to payment
+  const handleBooking = () => {
     if (!checkIn || !checkOut) {
       alert('Please select your check-in and check-out dates.')
       return
@@ -187,6 +187,11 @@ const PropertyDetails = () => {
 
     if (nights <= 0) {
       alert('Check-out must be after check-in.')
+      return
+    }
+
+    if (guests > property.maxGuests || guests < 1) {
+      alert('Please select a valid number of guests.')
       return
     }
 
@@ -205,7 +210,7 @@ const PropertyDetails = () => {
 
     const currentUser = auth.currentUser
 
-    // Send users who are not logged in to sign-up
+    // If guest is not logged in, send them to sign-up
     if (!currentUser) {
       navigate('/signup', {
         state: {
@@ -217,308 +222,426 @@ const PropertyDetails = () => {
       return
     }
 
-    try {
-      setBookingLoading(true)
-
-      await saveStayBooking(currentUser, reservation)
-
-      alert('Your stay has been added to My Bookings!')
-
-      navigate('/dashboard')
-    } catch (error) {
-      console.error('Stay booking error:', error)
-      alert('Unable to save your reservation. Please try again.')
-    } finally {
-      setBookingLoading(false)
-    }
+    // If logged in, continue to payment
+    navigate('/payment', {
+      state: {
+        stayBooking: reservation,
+      },
+    })
   }
 
   return (
-    <div className="min-h-screen bg-white text-gray-800">
+    <div className="min-h-screen bg-[#fafaf9] text-gray-800">
 
       {/* Navbar */}
-      <nav className="border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
-          <Link to="/" className="text-3xl font-extrabold text-emerald-800">
-            roamly<span className="text-gray-800">.</span>
+      <nav className="bg-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-5 md:px-8 py-5 flex justify-between items-center">
+
+          <Link
+            to="/"
+            className="text-3xl font-extrabold tracking-tight text-emerald-900"
+          >
+            roamly<span className="text-amber-500">.</span>
           </Link>
 
           <Link
             to="/stays"
-            className="flex items-center gap-2 text-sm font-semibold hover:text-emerald-700"
+            className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-emerald-800 transition"
           >
             <FiArrowLeft />
             Back to stays
           </Link>
+
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-6 py-10">
+      <main className="max-w-7xl mx-auto px-5 md:px-8 py-8 md:py-12">
 
         {/* Property heading */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-7">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-5 mb-7">
 
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold">
+            <p className="text-sm font-semibold text-emerald-800 mb-3">
+              ROAMLY / STAYS / PROPERTY
+            </p>
+
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-gray-900">
               {property.name}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-500">
-              <span className="flex items-center gap-1">
-                <FiMapPin />
+            <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-gray-500">
+
+              <span className="flex items-center gap-2">
+                <FiMapPin className="text-emerald-800" />
                 {property.location}
               </span>
 
-              <span className="flex items-center gap-1">
-                <FiStar className="text-yellow-500" />
+              <span className="flex items-center gap-2">
+                <FiStar className="text-amber-500" />
                 {property.rating}
               </span>
 
-              <span>{property.type}</span>
+              {property.type && (
+                <span className="bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full font-medium">
+                  {property.type}
+                </span>
+              )}
+
             </div>
           </div>
 
           <Link
             to="/signup"
-            className="inline-flex items-center gap-2 border rounded-full px-5 py-3 text-sm font-semibold hover:bg-gray-50"
+            className="inline-flex items-center justify-center gap-2 border border-gray-200 rounded-full px-5 py-3 text-sm font-semibold hover:bg-white transition"
           >
             <FiHeart />
-            Save
+            Save property
           </Link>
 
         </div>
 
         {/* Image Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-3xl overflow-hidden mb-12">
 
-          <div className="h-[350px] md:h-[430px] bg-gray-100">
+          <div className="h-[300px] md:h-[460px] bg-gray-200">
             <img
               src={imagesToShow[0]}
               alt={property.name}
               onError={handleImageError}
               loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover hover:scale-105 transition duration-700"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
 
-            {imagesToShow.slice(1).map((image, index) => (
+            {imagesToShow.slice(1, 3).map((image, index) => (
               <div
                 key={`${property.id}-${index}`}
-                className="h-[170px] md:h-[208px] bg-gray-100"
+                className="h-[145px] md:h-[223px] bg-gray-200 overflow-hidden"
               >
                 <img
                   src={image}
-                  alt={`${property.name} ${index + 2}`}
+                  alt={`${property.name} view ${index + 2}`}
                   onError={handleImageError}
-                  loading="eager"
-                  fetchPriority="auto"
-                  decoding="async"
-                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  className="w-full h-full object-cover hover:scale-105 transition duration-700"
                 />
               </div>
             ))}
 
-            {imagesToShow.length === 1 && (
-              <div className="col-span-2 h-[170px] md:h-[208px] bg-gray-100">
-                <img
-                  src={fallbackImage}
-                  alt="Property interior"
-                  loading="eager"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
+            <div className="col-span-2 bg-emerald-900 rounded-xl p-5 md:p-7 flex flex-col justify-center text-white">
+              <p className="text-emerald-200 text-xs font-semibold tracking-widest mb-2">
+                YOUR NEXT GETAWAY
+              </p>
+
+              <h3 className="text-xl md:text-2xl font-bold">
+                Discover comfort.
+                <br />
+                Create memories.
+              </h3>
+
+              <p className="text-emerald-100 text-sm mt-3">
+                Find your perfect place to stay with Roamly.
+              </p>
+            </div>
 
           </div>
         </div>
 
         {/* Main content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14">
 
+          {/* Left section */}
           <div className="lg:col-span-2">
 
-            <h2 className="text-2xl font-bold mb-3">
-              About this property
-            </h2>
+            {/* Description */}
+            <section className="pb-9 border-b border-gray-200">
 
-            <p className="text-gray-600 leading-8">
-              {property.description}
-            </p>
+              <p className="text-sm font-semibold text-emerald-800 mb-3">
+                ABOUT THE STAY
+              </p>
 
-            <div className="border-t border-b py-7 my-8">
-              <h2 className="text-xl font-bold mb-5">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                A place to feel at home
+              </h2>
+
+              <p className="text-gray-600 leading-8">
+                {property.description}
+              </p>
+
+            </section>
+
+            {/* Property information */}
+            <section className="py-9 border-b border-gray-200">
+
+              <h2 className="text-2xl font-bold text-gray-900 mb-7">
                 Property information
               </h2>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-5 text-sm">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
 
-                <div>
-                  <FiUsers className="text-emerald-700 text-xl mb-2" />
-                  <p className="font-bold">{property.maxGuests} Guests</p>
+                <div className="bg-white border border-gray-100 rounded-2xl p-5">
+                  <FiUsers className="text-emerald-800 text-2xl mb-4" />
+                  <p className="text-xl font-bold">
+                    {property.maxGuests}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-1">Guests</p>
                 </div>
 
-                <div>
-                  <p className="text-emerald-700 text-xl mb-2">🛏️</p>
-                  <p className="font-bold">{property.bedrooms} Bedrooms</p>
+                <div className="bg-white border border-gray-100 rounded-2xl p-5">
+                  <span className="text-2xl mb-4 block">🛏️</span>
+                  <p className="text-xl font-bold">
+                    {property.bedrooms}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-1">Bedrooms</p>
                 </div>
 
-                <div>
-                  <p className="text-emerald-700 text-xl mb-2">🛌</p>
-                  <p className="font-bold">{property.beds} Beds</p>
+                <div className="bg-white border border-gray-100 rounded-2xl p-5">
+                  <span className="text-2xl mb-4 block">🛌</span>
+                  <p className="text-xl font-bold">
+                    {property.beds}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-1">Beds</p>
                 </div>
 
-                <div>
-                  <p className="text-emerald-700 text-xl mb-2">🚿</p>
-                  <p className="font-bold">{property.bathrooms} Bathrooms</p>
+                <div className="bg-white border border-gray-100 rounded-2xl p-5">
+                  <span className="text-2xl mb-4 block">🚿</span>
+                  <p className="text-xl font-bold">
+                    {property.bathrooms}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-1">Bathrooms</p>
                 </div>
 
               </div>
-            </div>
+            </section>
 
             {/* Amenities */}
-            <h2 className="text-2xl font-bold mb-5">
-              What this place offers
-            </h2>
+            <section className="py-9 border-b border-gray-200">
 
-            <div className="grid grid-cols-2 gap-5 mb-10">
+              <p className="text-sm font-semibold text-emerald-800 mb-3">
+                COMFORT AND CONVENIENCE
+              </p>
+
+              <h2 className="text-2xl font-bold text-gray-900 mb-7">
+                What this place offers
+              </h2>
+
               {property.amenities.length > 0 ? (
-                property.amenities.map((amenity, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-3 text-gray-600"
-                  >
-                    <FiCheck className="text-emerald-700" />
-                    {amenity}
-                  </div>
-                ))
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                  {property.amenities.map((amenity, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 text-gray-600"
+                    >
+                      <span className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center">
+                        <FiCheck className="text-emerald-800" />
+                      </span>
+
+                      <span className="font-medium">{amenity}</span>
+                    </div>
+                  ))}
+
+                </div>
               ) : (
                 <p className="text-gray-500">
                   No amenities listed yet.
                 </p>
               )}
-            </div>
+
+            </section>
+
+            {/* Booking assurance */}
+            <section className="py-9">
+
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+                  <FiShield className="text-emerald-800 text-xl" />
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-gray-900">
+                    Book with confidence
+                  </h3>
+
+                  <p className="text-sm text-gray-500 leading-6 mt-2">
+                    Review your reservation and complete demo payment before your stay is saved.
+                  </p>
+                </div>
+              </div>
+
+            </section>
 
           </div>
 
           {/* Booking card */}
-          <div>
-            <div className="border border-gray-200 rounded-2xl p-7 shadow-lg sticky top-8">
+          <aside>
 
-              <p className="text-2xl font-bold mb-2">
-                ₦{property.price.toLocaleString('en-NG')}
-                <span className="text-sm font-normal text-gray-500">
-                  {' '} / night
-                </span>
-              </p>
+            <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-7 shadow-lg lg:sticky lg:top-8">
 
-              <div className="flex items-center gap-2 text-sm mb-6">
-                <FiStar className="text-yellow-500" />
-                {property.rating}
-              </div>
+              <div className="flex justify-between items-start gap-3 mb-5">
 
-              <div className="grid grid-cols-2 border rounded-xl overflow-hidden mb-4">
+                <div>
+                  <p className="text-2xl font-extrabold text-gray-900">
+                    ₦{formatPrice(property.price)}
+                  </p>
 
-                <div className="p-3 border-r">
-                  <label className="block text-xs font-bold mb-2">
-                    CHECK-IN
-                  </label>
-
-                  <input
-                    type="date"
-                    min={getToday()}
-                    value={checkIn}
-                    onChange={(event) => {
-                      setCheckIn(event.target.value)
-
-                      if (
-                        checkOut &&
-                        event.target.value >= checkOut
-                      ) {
-                        setCheckOut('')
-                      }
-                    }}
-                    className="w-full text-sm outline-none"
-                  />
+                  <p className="text-sm text-gray-500 mt-1">
+                    per night
+                  </p>
                 </div>
 
-                <div className="p-3">
-                  <label className="block text-xs font-bold mb-2">
-                    CHECK-OUT
-                  </label>
-
-                  <input
-                    type="date"
-                    min={checkIn || getToday()}
-                    value={checkOut}
-                    onChange={(event) => setCheckOut(event.target.value)}
-                    className="w-full text-sm outline-none"
-                  />
+                <div className="flex items-center gap-1 text-sm font-semibold">
+                  <FiStar className="text-amber-500" />
+                  {property.rating}
                 </div>
 
               </div>
 
-              <label className="block text-xs font-bold mb-2">
-                GUESTS
-              </label>
+              <div className="border border-gray-200 rounded-2xl overflow-hidden mb-4">
 
-              <select
-                value={guests}
-                onChange={(event) => setGuests(Number(event.target.value))}
-                className="w-full border rounded-xl p-3 mb-5 outline-none"
-              >
-                {Array.from(
-                  { length: property.maxGuests },
-                  (_, index) => (
-                    <option key={index} value={index + 1}>
-                      {index + 1} {index === 0 ? 'Guest' : 'Guests'}
-                    </option>
-                  )
-                )}
-              </select>
+                <div className="grid grid-cols-2">
 
+                  <div className="p-4 border-r border-b border-gray-200">
+                    <label className="flex items-center gap-2 text-xs font-bold text-gray-800 mb-3">
+                      <FiCalendar className="text-emerald-800" />
+                      CHECK-IN
+                    </label>
+
+                    <input
+                      type="date"
+                      min={getToday()}
+                      value={checkIn}
+                      onChange={(event) => {
+                        setCheckIn(event.target.value)
+
+                        if (
+                          checkOut &&
+                          event.target.value >= checkOut
+                        ) {
+                          setCheckOut('')
+                        }
+                      }}
+                      className="w-full text-sm outline-none bg-transparent"
+                    />
+                  </div>
+
+                  <div className="p-4 border-b border-gray-200">
+                    <label className="flex items-center gap-2 text-xs font-bold text-gray-800 mb-3">
+                      <FiCalendar className="text-emerald-800" />
+                      CHECK-OUT
+                    </label>
+
+                    <input
+                      type="date"
+                      min={checkIn || getToday()}
+                      value={checkOut}
+                      onChange={(event) => setCheckOut(event.target.value)}
+                      className="w-full text-sm outline-none bg-transparent"
+                    />
+                  </div>
+
+                </div>
+
+                <div className="p-4">
+                  <label className="flex items-center gap-2 text-xs font-bold text-gray-800 mb-3">
+                    <FiUsers className="text-emerald-800" />
+                    GUESTS
+                  </label>
+
+                  <select
+                    value={guests}
+                    onChange={(event) =>
+                      setGuests(Number(event.target.value))
+                    }
+                    className="w-full text-sm outline-none bg-transparent"
+                  >
+                    {Array.from(
+                      { length: property.maxGuests },
+                      (_, index) => (
+                        <option key={index} value={index + 1}>
+                          {index + 1} {index === 0 ? 'Guest' : 'Guests'}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+
+              </div>
+
+              {/* Price calculation */}
               {nights > 0 && (
-                <div className="rounded-xl bg-emerald-50 p-4 mb-5">
+                <div className="bg-emerald-50 rounded-2xl p-5 mb-5">
+
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>
-                      {nights} {nights === 1 ? 'night' : 'nights'}
+                      ₦{formatPrice(property.price)} × {nights}{' '}
+                      {nights === 1 ? 'night' : 'nights'}
                     </span>
-                    <span>
-                      ₦{totalPrice.toLocaleString('en-NG')}
+
+                    <span className="font-semibold">
+                      ₦{formatPrice(totalPrice)}
                     </span>
                   </div>
 
-                  <div className="flex justify-between mt-3 pt-3 border-t border-emerald-100 font-bold">
-                    <span>Total</span>
-                    <span className="text-emerald-900">
-                      ₦{totalPrice.toLocaleString('en-NG')}
+                  <div className="flex justify-between mt-4 pt-4 border-t border-emerald-100">
+                    <span className="font-bold text-gray-900">
+                      Total price
+                    </span>
+
+                    <span className="font-extrabold text-emerald-900">
+                      ₦{formatPrice(totalPrice)}
                     </span>
                   </div>
+
                 </div>
               )}
 
               <button
                 type="button"
                 onClick={handleBooking}
-                disabled={bookingLoading}
-                className="w-full bg-emerald-800 text-white py-4 rounded-xl font-bold hover:bg-emerald-900 transition disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full bg-emerald-900 text-white py-4 rounded-xl font-bold hover:bg-emerald-800 transition"
               >
-                {bookingLoading ? 'Saving Reservation...' : 'Reserve now'}
+                Continue to payment
               </button>
 
               <p className="text-center text-xs text-gray-400 mt-4">
-                You won't be charged yet.
+                Demo payment only. No real money will be charged.
               </p>
 
+              <div className="border-t border-gray-100 mt-6 pt-5 flex items-center gap-3 text-sm text-gray-500">
+                <FiShield className="text-emerald-800 text-lg" />
+                <span>Secure reservation through Roamly</span>
+              </div>
+
             </div>
-          </div>
+
+          </aside>
 
         </div>
+
       </main>
+
+      {/* Footer */}
+      <footer className="bg-emerald-950 text-white mt-16">
+        <div className="max-w-7xl mx-auto px-5 md:px-8 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
+
+          <Link to="/" className="text-2xl font-extrabold">
+            roamly<span className="text-amber-400">.</span>
+          </Link>
+
+          <p className="text-sm text-emerald-100">
+            Discover places. Create memories.
+          </p>
+
+          <p className="text-xs text-emerald-200">
+            © {new Date().getFullYear()} Roamly. All rights reserved.
+          </p>
+
+        </div>
+      </footer>
+
     </div>
   )
 }

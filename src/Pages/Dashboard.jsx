@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   FiHome,
@@ -16,20 +16,40 @@ import {
   FiGlobe,
   FiClock,
   FiUsers,
+  FiTrash2,
 } from 'react-icons/fi'
 
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { collection, getDocs } from 'firebase/firestore'
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  serverTimestamp,
+} from 'firebase/firestore'
+
 import { auth, db } from '../firebase/config'
+import { SavedPropertiesContext } from '../context/savedPropertiesContext'
 
 const Dashboard = () => {
   const navigate = useNavigate()
+
+  const { savedProperties, toggleSave } = useContext(SavedPropertiesContext)
 
   const [activeSection, setActiveSection] = useState('Overview')
   const [user, setUser] = useState(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [bookings, setBookings] = useState([])
   const [bookingsLoading, setBookingsLoading] = useState(true)
+
+  // Booking cancellation states
+  const [bookingToCancel, setBookingToCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelMessage, setCancelMessage] = useState('')
+
+  // Saved property removal states
+  const [propertyToRemove, setPropertyToRemove] = useState(null)
+  const [removingProperty, setRemovingProperty] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -199,6 +219,80 @@ const Dashboard = () => {
     }
   }
 
+  // Cancel booking
+  const handleCancelBooking = async () => {
+    if (!bookingToCancel || !user || cancelling) return
+
+    setCancelling(true)
+    setCancelMessage('')
+
+    try {
+      const collectionName =
+        bookingToCancel.bookingType === 'stay'
+          ? 'stayBookings'
+          : 'experienceBookings'
+
+      const bookingRef = doc(
+        db,
+        'users',
+        user.uid,
+        collectionName,
+        bookingToCancel.id
+      )
+
+      await updateDoc(bookingRef, {
+        status: 'Cancelled',
+        cancelledAt: serverTimestamp(),
+      })
+
+      setBookings((prevBookings) =>
+        prevBookings.filter((item) => item.id !== bookingToCancel.id)
+      )
+
+      setBookings((previousBookings) =>
+        previousBookings.map((booking) =>
+          booking.id === bookingToCancel.id &&
+          booking.bookingType === bookingToCancel.bookingType
+            ? {
+                ...booking,
+                status: 'Cancelled',
+              }
+            : booking
+        )
+      )
+
+      setCancelMessage(
+        'Your booking has been cancelled successfully.'
+      )
+
+      setBookingToCancel(null)
+    } catch (error) {
+      console.error('Booking cancellation error:', error)
+
+      setCancelMessage(
+        'Unable to cancel this booking. Please try again.'
+      )
+
+      setBookingToCancel(null)
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  // Remove saved property
+  const handleRemoveSavedProperty = async () => {
+    if (!propertyToRemove || removingProperty) return
+
+    setRemovingProperty(true)
+
+    try {
+      await toggleSave(propertyToRemove)
+      setPropertyToRemove(null)
+    } finally {
+      setRemovingProperty(false)
+    }
+  }
+
   const menuItems = [
     { name: 'Overview', icon: <FiHome /> },
     { name: 'My Bookings', icon: <FiCalendar /> },
@@ -233,6 +327,8 @@ const Dashboard = () => {
   const BookingCard = ({ booking }) => {
     const isStay = booking.bookingType === 'stay'
     const bookingName = isStay ? booking.propertyName : booking.title
+    const isCancelled =
+      (booking.status || '').toLowerCase() === 'cancelled'
 
     return (
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -248,7 +344,13 @@ const Dashboard = () => {
               {isStay ? 'Stay Reservation' : 'Experience'}
             </span>
 
-            <span className="text-xs font-semibold text-gray-500">
+            <span
+              className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                isCancelled
+                  ? 'bg-red-50 text-red-700'
+                  : 'bg-gray-100 text-gray-600'
+              }`}
+            >
               {booking.status || 'Booked'}
             </span>
           </div>
@@ -265,27 +367,37 @@ const Dashboard = () => {
           {isStay ? (
             <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
               <p className="text-sm text-gray-600">
-                <span className="font-semibold text-gray-800">Check-in:</span>{' '}
+                <span className="font-semibold text-gray-800">
+                  Check-in:
+                </span>{' '}
                 {booking.checkIn || 'Not provided'}
               </p>
 
               <p className="text-sm text-gray-600">
-                <span className="font-semibold text-gray-800">Check-out:</span>{' '}
+                <span className="font-semibold text-gray-800">
+                  Check-out:
+                </span>{' '}
                 {booking.checkOut || 'Not provided'}
               </p>
 
               <p className="flex items-center gap-2 text-sm text-gray-600">
                 <FiUsers className="text-emerald-700" />
-                {booking.guests} {Number(booking.guests) === 1 ? 'Guest' : 'Guests'}
+                {booking.guests}{' '}
+                {Number(booking.guests) === 1 ? 'Guest' : 'Guests'}
               </p>
 
               <p className="text-sm text-gray-600">
-                <span className="font-semibold text-gray-800">Duration:</span>{' '}
-                {booking.nights || 0} {Number(booking.nights) === 1 ? 'night' : 'nights'}
+                <span className="font-semibold text-gray-800">
+                  Duration:
+                </span>{' '}
+                {booking.nights || 0}{' '}
+                {Number(booking.nights) === 1 ? 'night' : 'nights'}
               </p>
 
               <div className="border-t border-gray-100 pt-3 mt-3">
-                <p className="text-xs text-gray-400">Total reservation price</p>
+                <p className="text-xs text-gray-400">
+                  Total reservation price
+                </p>
                 <p className="mt-1 text-xl font-bold text-emerald-900">
                   {formatPrice(booking.totalPrice)}
                 </p>
@@ -303,6 +415,22 @@ const Dashboard = () => {
               </p>
             </div>
           )}
+
+          {/* Cancel booking icon */}
+          <div className="mt-auto border-t border-gray-100 pt-4 flex justify-end">
+            <button
+              onClick={() => {
+                setCancelMessage('')
+                setBookingToCancel(booking)
+              }}
+              disabled={isCancelled}
+              title={isCancelled ? 'Booking cancelled' : 'Cancel booking'}
+              aria-label={isCancelled ? 'Booking cancelled' : 'Cancel booking'}
+              className="flex items-center justify-center rounded-xl bg-red-50 p-3 text-red-600 hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FiTrash2 size={18} />
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -315,6 +443,12 @@ const Dashboard = () => {
         title="My Bookings"
         description="View and manage your stay reservations and booked experiences."
       />
+
+      {cancelMessage && (
+        <div className="mb-6 rounded-xl bg-emerald-50 border border-emerald-100 p-4 text-sm font-medium text-emerald-800">
+          {cancelMessage}
+        </div>
+      )}
 
       {bookingsLoading ? (
         <p className="py-12 text-center text-emerald-800 font-semibold">
@@ -348,11 +482,13 @@ const Dashboard = () => {
         <>
           <div className="flex flex-wrap gap-3 mb-6">
             <span className="rounded-full bg-emerald-50 text-emerald-800 px-4 py-2 text-sm font-semibold">
-              {bookings.filter((booking) => booking.bookingType === 'stay').length} Stay Reservations
+              {bookings.filter((booking) => booking.bookingType === 'stay').length}{' '}
+              Stay Reservations
             </span>
 
             <span className="rounded-full bg-blue-50 text-blue-800 px-4 py-2 text-sm font-semibold">
-              {bookings.filter((booking) => booking.bookingType === 'experience').length} Experiences
+              {bookings.filter((booking) => booking.bookingType === 'experience').length}{' '}
+              Experiences
             </span>
           </div>
 
@@ -377,20 +513,89 @@ const Dashboard = () => {
         description="All the stays you've saved for future trips."
       />
 
-      <EmptyState
-        icon={<FiHeart />}
-        title="No saved properties yet"
-        description="Found a place you love? Save it while exploring Roamly and find it here later."
-      />
+      {savedProperties.length === 0 ? (
+        <>
+          <EmptyState
+            icon={<FiHeart />}
+            title="No saved properties yet"
+            description="Found a place you love? Save it while exploring Roamly and find it here later."
+          />
 
-      <div className="text-center">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
-        >
-          Discover Properties <FiArrowUpRight />
-        </Link>
-      </div>
+          <div className="text-center">
+            <Link
+              to="/stays"
+              className="inline-flex items-center gap-2 bg-emerald-800 text-white px-6 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition"
+            >
+              Discover Properties <FiArrowUpRight />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mb-6 text-sm font-semibold text-emerald-800">
+            {savedProperties.length}{' '}
+            {savedProperties.length === 1 ? 'property' : 'properties'} saved
+          </p>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {savedProperties.map((property) => (
+              <div
+                key={property.savedId}
+                className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:shadow-lg"
+              >
+                <div className="relative">
+                  <img
+                    src={
+                      property.image ||
+                      property.images?.[0] ||
+                      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200'
+                    }
+                    alt={property.name}
+                    className="h-52 w-full object-cover"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setPropertyToRemove(property)}
+                    aria-label="Remove saved property"
+                    title="Remove from saved properties"
+                    className="absolute right-4 top-4 rounded-full bg-white p-3 text-red-500 shadow-md transition hover:bg-red-50"
+                  >
+                    <FiTrash2 size={20} />
+                  </button>
+                </div>
+
+                <div className="p-5">
+                  <h3 className="text-lg font-bold text-gray-900">
+                    {property.name}
+                  </h3>
+
+                  <p className="mt-2 flex items-center gap-2 text-sm text-gray-500">
+                    <FiMapPin className="shrink-0 text-emerald-700" />
+                    {property.location || 'Location unavailable'}
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                    <p className="font-bold text-emerald-900">
+                      {formatPrice(property.price)}
+                      <span className="text-xs font-normal text-gray-500">
+                        {' '}/ night
+                      </span>
+                    </p>
+
+                    <Link
+                      to={`/stays/${property.id}`}
+                      className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900"
+                    >
+                      View Details
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 
@@ -499,7 +704,9 @@ const Dashboard = () => {
                       {formatPrice(payment.totalPrice ?? payment.price)}
                     </p>
 
-                    <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${getPaymentStatusStyle(payment.paymentStatus)}`}>
+                    <span
+                      className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${getPaymentStatusStyle(payment.paymentStatus)}`}
+                    >
                       {payment.paymentStatus || 'Unknown'}
                     </span>
                   </div>
@@ -531,7 +738,9 @@ const Dashboard = () => {
                   <div>
                     <p className="text-gray-400">Booking type</p>
                     <p className="font-medium text-gray-700">
-                      {payment.bookingType === 'stay' ? 'Stay Reservation' : 'Experience'}
+                      {payment.bookingType === 'stay'
+                        ? 'Stay Reservation'
+                        : 'Experience'}
                     </p>
                   </div>
                 </div>
@@ -604,7 +813,9 @@ const Dashboard = () => {
             <span className="text-xs text-gray-400 font-medium">YOUR COLLECTION</span>
           </div>
 
-          <p className="text-3xl font-bold text-gray-900 mt-6">0</p>
+          <p className="text-3xl font-bold text-gray-900 mt-6">
+            {savedProperties.length}
+          </p>
           <p className="text-gray-500 text-sm mt-1">Saved Properties</p>
         </div>
 
@@ -743,6 +954,8 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-[#f7f9f8]">
+
+      {/* Sidebar */}
       <aside className="fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 z-40 hidden md:flex flex-col">
         <div className="px-7 py-8 border-b border-gray-100">
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
@@ -800,6 +1013,7 @@ const Dashboard = () => {
         </div>
       </aside>
 
+      {/* Main Dashboard */}
       <main className="md:ml-64 min-h-screen">
         <nav className="bg-white border-b border-gray-100 px-5 md:px-8 py-5 flex justify-between items-center sticky top-0 z-30">
           <div>
@@ -826,6 +1040,7 @@ const Dashboard = () => {
           </div>
         </nav>
 
+        {/* Mobile Navigation */}
         <div className="md:hidden bg-white border-b border-gray-100 px-4 py-3 overflow-x-auto">
           <div className="flex gap-2 min-w-max">
             {menuItems.map((item) => (
@@ -866,6 +1081,98 @@ const Dashboard = () => {
           {sectionContent[activeSection]}
         </div>
       </main>
+
+      {/* Booking Cancellation Confirmation Dialog */}
+      {bookingToCancel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-booking-title"
+            className="w-full max-w-md rounded-2xl bg-white p-7 shadow-xl"
+          >
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <FiTrash2 className="text-2xl" />
+            </div>
+
+            <h2
+              id="cancel-booking-title"
+              className="text-xl font-bold text-gray-900 text-center"
+            >
+              Cancel this booking?
+            </h2>
+
+            <p className="mt-3 text-sm leading-relaxed text-gray-500 text-center">
+              Are you sure you want to cancel this booking?
+              This action will update your booking status.
+            </p>
+
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => setBookingToCancel(null)}
+                disabled={cancelling}
+                className="flex-1 rounded-xl border border-gray-200 px-5 py-3 font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50"
+              >
+                No, Keep Booking
+              </button>
+
+              <button
+                onClick={handleCancelBooking}
+                disabled={cancelling}
+                className="flex-1 rounded-xl bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700 transition disabled:opacity-50"
+              >
+                {cancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Saved Property Removal Confirmation Dialog */}
+      {propertyToRemove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-property-title"
+            className="w-full max-w-md rounded-2xl bg-white p-7 shadow-xl"
+          >
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <FiTrash2 className="text-2xl" />
+            </div>
+
+            <h2
+              id="remove-property-title"
+              className="text-xl font-bold text-gray-900 text-center"
+            >
+              Remove this property?
+            </h2>
+
+            <p className="mt-3 text-sm leading-relaxed text-gray-500 text-center">
+              Are you sure you want to remove this property from your saved list?
+              You can always save it again later.
+            </p>
+
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => setPropertyToRemove(null)}
+                disabled={removingProperty}
+                className="flex-1 rounded-xl border border-gray-200 px-5 py-3 font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50"
+              >
+                No, Keep Property
+              </button>
+
+              <button
+                onClick={handleRemoveSavedProperty}
+                disabled={removingProperty}
+                className="flex-1 rounded-xl bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700 transition disabled:opacity-50"
+              >
+                {removingProperty ? 'Removing...' : 'Yes, Remove Property'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

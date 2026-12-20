@@ -3,7 +3,7 @@ import React, { useState, useContext, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import properties from '../Data/Properties.jsx'
 import Navbar from '../Components/Navbar'
-import { SavedPropertiesContext } from '../context/SavedPropertiesContext'
+import { SavedPropertiesContext } from '../context/savedPropertiesContext'
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200'
@@ -18,7 +18,6 @@ function Stays() {
   const [selectedType, setSelectedType] = useState('All')
   const [hostProperties, setHostProperties] = useState([])
 
-  // Load properties added by hosts
   useEffect(() => {
     const saved =
       JSON.parse(localStorage.getItem('hostProperties')) || []
@@ -26,11 +25,12 @@ function Stays() {
     setHostProperties(saved)
   }, [])
 
-  // Combine existing properties with host properties
   const allProperties = [
     ...properties,
     ...hostProperties.map(property => ({
       ...property,
+      savedId: `host-${property.id}`,
+      isHost: true,
       rating: 'New',
       bedrooms: property.bedrooms || 0,
       beds: property.beds || 0,
@@ -39,7 +39,6 @@ function Stays() {
     }))
   ]
 
-  // Search and filter
   const filteredProperties = allProperties.filter(property => {
     const matchesSearch =
       property.location?.toLowerCase().includes(search.toLowerCase()) ||
@@ -80,6 +79,7 @@ function Stays() {
           <div className="mb-8 flex flex-wrap gap-3">
             {['All', 'Apartment', 'Villa', 'Guesthouse', 'Hotel'].map(type => (
               <button
+                type="button"
                 key={type}
                 onClick={() => setSelectedType(type)}
                 className={`rounded-full px-5 py-2 text-sm font-medium ${
@@ -95,84 +95,96 @@ function Stays() {
 
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
 
-            {filteredProperties.map(property => (
-              <div
-                key={property.id}
-                className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-              >
+            {filteredProperties.map(property => {
+              const propertySavedId =
+                property.savedId || `property-${property.id}`
 
-                <div className="relative">
-                  <img
-                    src={property.image || fallbackImage}
-                    alt={property.name}
-                    loading="lazy"
-                    className="h-60 w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null
-                      e.currentTarget.src = fallbackImage
-                    }}
-                  />
+              const isSaved = savedProperties.some(
+                item => item.savedId === propertySavedId
+              )
 
-                  <button
-                    onClick={() => toggleSave(property.id)}
-                    aria-label="Save property"
-                    aria-pressed={savedProperties.includes(property.id)}
-                    className={`absolute right-4 top-4 text-3xl ${
-                      savedProperties.includes(property.id)
-                        ? 'text-red-500'
-                        : 'text-white'
-                    }`}
-                  >
-                    {savedProperties.includes(property.id) ? '♥' : '♡'}
-                  </button>
-                </div>
+              return (
+                <div
+                  key={propertySavedId}
+                  className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
 
-                <div className="p-5">
+                  <div className="relative">
+                    <img
+                      src={property.image || fallbackImage}
+                      alt={property.name}
+                      loading="lazy"
+                      className="h-60 w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = fallbackImage
+                      }}
+                    />
 
-                  <div className="mb-2 flex justify-between gap-3">
-                    <h2 className="font-semibold text-gray-900">
-                      {property.name}
-                    </h2>
-
-                    <span className="shrink-0 text-sm">
-                      ★ {property.rating || 'New'}
-                    </span>
-                  </div>
-
-                  <p className="mb-3 text-sm text-gray-500">
-                    {property.location}
-                  </p>
-
-                  <p className="mb-4 text-sm text-gray-600">
-                    {property.bedrooms} bedrooms · {property.beds} beds ·{' '}
-                    {property.bathrooms} bathrooms
-                  </p>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-bold text-emerald-900">
-                      ₦{Number(property.price).toLocaleString()}
-                      <span className="font-normal text-gray-500">
-                        {' '}/ night
-                      </span>
-                    </p>
-
-                    <Link
-                      to={`/stays/${property.id}`}
-                      className="shrink-0 rounded-full bg-emerald-900 px-4 py-2 text-sm text-white hover:bg-emerald-800"
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        toggleSave(property)
+                      }}
+                      aria-label={isSaved ? 'Remove saved property' : 'Save property'}
+                      aria-pressed={isSaved}
+                      className={`absolute right-4 top-4 z-10 cursor-pointer text-3xl ${
+                        isSaved ? 'text-red-500' : 'text-white'
+                      }`}
                     >
-                      View Details
-                    </Link>
+                      {isSaved ? '♥' : '♡'}
+                    </button>
                   </div>
 
-                  {hostProperties.some(item => item.id === property.id) && (
-                    <p className="mt-3 text-xs font-semibold text-emerald-700">
-                      Listed by a Roamly host
-                    </p>
-                  )}
+                  <div className="p-5">
 
+                    <div className="mb-2 flex justify-between gap-3">
+                      <h2 className="font-semibold text-gray-900">
+                        {property.name}
+                      </h2>
+
+                      <span className="shrink-0 text-sm">
+                        ★ {property.rating || 'New'}
+                      </span>
+                    </div>
+
+                    <p className="mb-3 text-sm text-gray-500">
+                      {property.location}
+                    </p>
+
+                    <p className="mb-4 text-sm text-gray-600">
+                      {property.bedrooms} bedrooms · {property.beds} beds ·{' '}
+                      {property.bathrooms} bathrooms
+                    </p>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-bold text-emerald-900">
+                        ₦{Number(property.price).toLocaleString()}
+                        <span className="font-normal text-gray-500">
+                          {' '}/ night
+                        </span>
+                      </p>
+
+                      <Link
+                        to={`/stays/${property.id}`}
+                        className="shrink-0 rounded-full bg-emerald-900 px-4 py-2 text-sm text-white hover:bg-emerald-800"
+                      >
+                        View Details
+                      </Link>
+                    </div>
+
+                    {property.isHost && (
+                      <p className="mt-3 text-xs font-semibold text-emerald-700">
+                        Listed by a Roamly host
+                      </p>
+                    )}
+
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
 
           </div>
 

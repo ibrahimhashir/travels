@@ -1,3 +1,4 @@
+
 import React from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
@@ -19,12 +20,12 @@ import AdminDashboard from './Pages/AdminDashboard'
 import Payment from './Pages/Payment'
 import PaymentSuccess from './Pages/PaymentSuccess'
 
-import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
+import { SavedPropertiesProvider } from './context/savedPropertiesContext'
 
 function App() {
   return (
-    <SavedPropertiesProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <SavedPropertiesProvider>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/stays/:id" element={<PropertyDetails />} />
@@ -47,8 +48,8 @@ function App() {
 
           <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
-      </BrowserRouter>
-    </SavedPropertiesProvider>
+      </SavedPropertiesProvider>
+    </BrowserRouter>
   )
 }
 

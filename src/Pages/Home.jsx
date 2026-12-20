@@ -1,8 +1,9 @@
+
 import React, { useState, useContext } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import properties from '../Data/Properties.jsx'
 import Navbar from '../Components/Navbar'
-import { SavedPropertiesContext } from '../context/SavedPropertiesContext'
+import { SavedPropertiesContext } from '../context/savedPropertiesContext'
 import {
   FiSearch,
   FiMapPin,
@@ -13,7 +14,6 @@ import {
   FiStar,
   FiShield,
   FiGlobe,
-  FiMenu,
 } from 'react-icons/fi'
 
 const destinations = [
@@ -30,11 +30,11 @@ const destinations = [
     image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=700',
   },
   {
-  name: 'Port Harcourt',
-  country: 'Nigeria',
-  stays: '70+ stays',
-  image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700',
-},
+    name: 'Port Harcourt',
+    country: 'Nigeria',
+    stays: '70+ stays',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700',
+  },
   {
     name: 'Oyo',
     country: 'Nigeria',
@@ -77,36 +77,36 @@ const Home = () => {
   const [guests, setGuests] = useState('1')
 
   const today = new Date().toISOString().split('T')[0]
-const handleSearch = (event) => {
-  event.preventDefault()
 
-  if (!destination.trim() || !checkIn || !checkOut) {
-    alert('Please enter a destination and select your check-in and check-out dates.')
-    return
+  const handleSearch = (event) => {
+    event.preventDefault()
+
+    if (!destination.trim() || !checkIn || !checkOut) {
+      alert('Please enter a destination and select your check-in and check-out dates.')
+      return
+    }
+
+    if (checkOut <= checkIn) {
+      alert('Check-out date must be after the check-in date.')
+      return
+    }
+
+    const searchParams = new URLSearchParams({
+      destination: destination.trim(),
+      checkIn,
+      checkOut,
+      guests,
+    })
+
+    navigate(`/search?${searchParams.toString()}`)
   }
 
-  if (checkOut <= checkIn) {
-    alert('Check-out date must be after the check-in date.')
-    return
-  }
-
-  const searchParams = new URLSearchParams({
-    destination: destination.trim(),
-    checkIn,
-    checkOut,
-    guests,
-  })
-
-  navigate(`/search?${searchParams.toString()}`)
-}
- 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-
       <Navbar />
+
       {/* HERO SECTION */}
       <section className="relative flex min-h-[620px] items-center overflow-hidden bg-slate-900">
-
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
@@ -117,7 +117,6 @@ const handleSearch = (event) => {
         <div className="absolute inset-0 bg-black/45" />
 
         <div className="relative mx-auto w-full max-w-7xl px-5 py-24 lg:px-8">
-
           <div className="max-w-3xl">
             <span className="hero-fade-one mb-6 inline-block rounded-full border border-white/30 bg-white/10 px-5 py-2 text-sm font-medium text-white backdrop-blur">
               Your next adventure starts here
@@ -143,7 +142,6 @@ const handleSearch = (event) => {
             onSubmit={handleSearch}
             className="hero-fade-four mt-12 flex flex-col gap-2 rounded-3xl bg-white p-4 shadow-2xl md:flex-row md:items-center md:gap-0 md:rounded-full md:p-3"
           >
-
             <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-4 py-3 transition hover:bg-gray-100 md:rounded-full">
               <FiMapPin className="shrink-0 text-xl text-emerald-800" />
               <div className="min-w-0 flex-1">
@@ -305,56 +303,65 @@ const handleSearch = (event) => {
           </div>
 
           <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
-            {properties.slice(0, 3).map((property) => (
-              <div key={property.id} className="group overflow-hidden rounded-2xl bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-                <div className="relative h-64 overflow-hidden">
-                  <img
-                    src={property.image}
-                    alt={property.name}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
+            {properties.slice(0, 3).map((property) => {
+              const savedId = `property-${property.id}`
 
-                  <span className="absolute left-4 top-4 rounded-full bg-white px-4 py-2 text-xs font-bold text-emerald-900">
-                    {property.type}
-                  </span>
+              const isSaved = savedProperties.some(
+                (item) => item.savedId === savedId
+              )
 
-                  <button
-                    onClick={() => toggleSave(property.id)}
-                    aria-label="Save property"
-                    aria-pressed={savedProperties.includes(property.id)}
-                    className="absolute right-4 top-4 text-2xl transition"
-                  >
-                    <FiHeart
-                      fill={savedProperties.includes(property.id) ? 'red' : 'none'}
-                      color={savedProperties.includes(property.id) ? 'red' : 'white'}
+              return (
+                <div key={property.id} className="group overflow-hidden rounded-2xl bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                  <div className="relative h-64 overflow-hidden">
+                    <img
+                      src={property.image}
+                      alt={property.name}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
-                  </button>
-                </div>
 
-                <div className="p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-sm text-gray-500">{property.location}</p>
-                    <span className="flex items-center gap-1 text-sm font-semibold">
-                      <FiStar className="fill-amber-400 text-amber-400" />
-                      {property.rating}
+                    <span className="absolute left-4 top-4 rounded-full bg-white px-4 py-2 text-xs font-bold text-emerald-900">
+                      {property.type}
                     </span>
+
+                 <button
+  type="button"
+  onClick={() => toggleSave(property)}
+  aria-label={isSaved ? 'Remove saved property' : 'Save property'}
+  aria-pressed={isSaved}
+  className="absolute right-4 top-4 z-10 cursor-pointer text-2xl transition"
+>
+  <FiHeart
+    fill={isSaved ? 'red' : 'none'}
+    color={isSaved ? 'red' : 'white'}
+  />
+</button>
                   </div>
 
-                  <h3 className="text-lg font-bold">{property.name}</h3>
+                  <div className="p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="text-sm text-gray-500">{property.location}</p>
+                      <span className="flex items-center gap-1 text-sm font-semibold">
+                        <FiStar className="fill-amber-400 text-amber-400" />
+                        {property.rating}
+                      </span>
+                    </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
-                    <p className="text-lg font-extrabold text-emerald-900">
-                      {property.price}
-                      <span className="text-sm font-normal text-gray-500"> / night</span>
-                    </p>
+                    <h3 className="text-lg font-bold">{property.name}</h3>
 
-                    <Link to={`/stays/${property.id}`} className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                      View details <FiArrowRight />
-                    </Link>
+                    <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
+                      <p className="text-lg font-extrabold text-emerald-900">
+                        {property.price}
+                        <span className="text-sm font-normal text-gray-500"> / night</span>
+                      </p>
+
+                      <Link to={`/stays/${property.id}`} className="flex items-center gap-2 text-sm font-bold text-emerald-800">
+                        View details <FiArrowRight />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       </section>

@@ -12,7 +12,6 @@ import {
   FiMapPin,
   FiStar,
   FiUsers,
-  FiHeart,
   FiCheck,
   FiHome,
   FiCalendar,
@@ -289,14 +288,6 @@ const PropertyDetails = () => {
 
             </div>
           </div>
-
-          <Link
-            to="/signup"
-            className="inline-flex items-center justify-center gap-2 border border-gray-200 rounded-full px-5 py-3 text-sm font-semibold hover:bg-white transition"
-          >
-            <FiHeart />
-            Save property
-          </Link>
 
         </div>
 

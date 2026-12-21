@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import Home from './Pages/Home'
@@ -15,11 +16,13 @@ import AddProperty from './Pages/AddProperty'
 import HostDashboard from './Pages/HostDashboard'
 import EditProperty from './Pages/EditProperty'
 import AdminDashboard from './Pages/AdminDashboard'
+import AdminUsers from './Pages/AdminUsers'
 import Payment from './Pages/Payment'
 import PaymentSuccess from './Pages/PaymentSuccess'
 import AdminProperties from './Pages/AdminProperties'
-import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
+import AdminPayments from './Pages/AdminPayments'
 
+import { SavedPropertiesProvider } from './context/SavedPropertiesContext'
 
 function App() {
   return (
@@ -43,10 +46,17 @@ function App() {
           <Route path="/host/add-property" element={<AddProperty />} />
           <Route path="/host/dashboard" element={<HostDashboard />} />
           <Route path="/host/edit-property/:id" element={<EditProperty />} />
-          <Route path="/payment-success" element={<PaymentSuccess />} />
-          <Route path="/admin/properties" element={<AdminProperties />} />
 
+          <Route path="/payment-success" element={<PaymentSuccess />} />
+
+          {/* Admin Routes */}
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/properties" element={<AdminProperties />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/payments" element={<AdminPayments />} />
+
+
+
         </Routes>
       </SavedPropertiesProvider>
     </BrowserRouter>

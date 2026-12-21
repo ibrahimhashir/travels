@@ -98,8 +98,6 @@ function AdminDashboard() {
 
         // Total properties
         try {
-          // Read the collection documents directly. This uses the same
-          // Firestore read permission as the Admin Properties page.
           const snapshot = await getDocs(collection(db, 'properties'))
           setTotalProperties(snapshot.size)
         } catch (error) {
@@ -182,9 +180,7 @@ function AdminDashboard() {
                   data.experienceTitle ||
                   data.title ||
                   data.name ||
-                  (type === 'Experience'
-                    ? 'Experience'
-                    : 'Stay booking'),
+                  (type === 'Experience' ? 'Experience' : 'Stay booking'),
                 amount:
                   data.totalAmount ??
                   data.totalPrice ??
@@ -281,9 +277,9 @@ function AdminDashboard() {
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 bg-white border-r border-gray-200 flex-col p-6">
 
-        <h1 className="text-3xl font-bold text-emerald-900 mb-10">
+        <Link to="/admin" className="text-3xl font-bold text-emerald-900 mb-10">
           roamly<span className="text-amber-500">.</span>
-        </h1>
+        </Link>
 
         <p className="text-xs text-gray-400 font-semibold mb-4">
           ADMIN MENU
@@ -291,12 +287,12 @@ function AdminDashboard() {
 
         <nav className="space-y-2">
 
-          <a
-            href="#overview"
+          <Link
+            to="/admin"
             className="flex items-center gap-3 bg-emerald-50 text-emerald-900 rounded-xl px-4 py-3 font-semibold"
           >
             <FiHome /> Overview
-          </a>
+          </Link>
 
           <a
             href="#bookings"
@@ -312,19 +308,20 @@ function AdminDashboard() {
             <FiMapPin /> Properties
           </Link>
 
-          <a
-            href="#payments"
+          <Link
+            to="/admin/payments"
             className="flex items-center gap-3 text-gray-600 hover:bg-gray-50 rounded-xl px-4 py-3"
           >
             <FiCreditCard /> Payments
-          </a>
+          </Link>
 
-          <a
-            href="#users"
+          {/* FIXED USERS NAVIGATION */}
+          <Link
+            to="/admin/users"
             className="flex items-center gap-3 text-gray-600 hover:bg-gray-50 rounded-xl px-4 py-3"
           >
             <FiUsers /> Users
-          </a>
+          </Link>
 
         </nav>
 
@@ -341,7 +338,6 @@ function AdminDashboard() {
       {/* Main content */}
       <main className="flex-1 p-5 md:p-8">
 
-        {/* Header */}
         <header className="flex flex-wrap justify-between items-center gap-4 mb-8">
 
           <div>
@@ -392,15 +388,12 @@ function AdminDashboard() {
           id="overview"
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-9"
         >
-
           {stats.map((stat, index) => (
             <div
               key={index}
               className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm"
             >
-
               <div className="flex justify-between items-center">
-
                 <div className="w-11 h-11 bg-emerald-50 text-emerald-900 rounded-xl flex items-center justify-center text-xl">
                   {stat.icon}
                 </div>
@@ -408,7 +401,6 @@ function AdminDashboard() {
                 <span className="text-xs text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
                   {stat.change}
                 </span>
-
               </div>
 
               <p className="text-sm text-gray-500 mt-5">
@@ -418,10 +410,8 @@ function AdminDashboard() {
               <h3 className="text-2xl font-bold text-gray-900 mt-1">
                 {stat.value}
               </h3>
-
             </div>
           ))}
-
         </section>
 
         {/* Recent Bookings */}
@@ -429,7 +419,6 @@ function AdminDashboard() {
           id="bookings"
           className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
         >
-
           <div className="p-5 md:p-6">
             <h3 className="text-lg font-bold text-gray-900">
               Recent Bookings
@@ -440,9 +429,7 @@ function AdminDashboard() {
           </div>
 
           <div className="overflow-x-auto">
-
             <table className="w-full text-left min-w-[700px]">
-
               <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
                 <tr>
                   <th className="px-6 py-4">Booking ID</th>
@@ -455,7 +442,6 @@ function AdminDashboard() {
               </thead>
 
               <tbody>
-
                 {bookingsLoading ? (
                   <tr>
                     <td colSpan="6" className="px-6 py-10 text-center text-gray-500">
@@ -474,7 +460,6 @@ function AdminDashboard() {
                       key={`${booking.type}-${booking.id}`}
                       className="border-t border-gray-100"
                     >
-
                       <td className="px-6 py-4 text-sm font-semibold text-gray-800">
                         {booking.id.slice(0, 10)}
                       </td>
@@ -500,14 +485,11 @@ function AdminDashboard() {
                           {booking.status}
                         </span>
                       </td>
-
                     </tr>
                   ))
                 )}
-
               </tbody>
             </table>
-
           </div>
         </section>
 

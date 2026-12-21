@@ -118,9 +118,9 @@ const Home = () => {
 
         <div className="relative mx-auto w-full max-w-7xl px-5 py-24 lg:px-8">
           <div className="max-w-3xl">
-            <span className="hero-fade-one mb-6 inline-block rounded-full border border-white/30 bg-white/10 px-5 py-2 text-sm font-medium text-white backdrop-blur">
+            {/* <span className="hero-fade-one mb-6 inline-block rounded-full border border-white/30 bg-white/10 px-5 py-2 text-sm font-medium text-white backdrop-blur">
               Your next adventure starts here
-            </span>
+            </span>gi */}
 
             <h1 className="text-5xl font-extrabold leading-tight tracking-tight text-white md:text-7xl">
               <span className="hero-title-one block">
@@ -265,7 +265,8 @@ const Home = () => {
           {destinations.map((destination) => (
             <div key={destination.name} className="group cursor-pointer">
               <div className="relative h-64 overflow-hidden rounded-2xl md:h-80">
-                <img
+                <imgyour next
+
                   src={destination.image}
                   alt={destination.name}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-110"

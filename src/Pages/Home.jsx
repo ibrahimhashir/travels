@@ -323,18 +323,18 @@ const Home = () => {
                       {property.type}
                     </span>
 
-                 <button
-  type="button"
-  onClick={() => toggleSave(property)}
-  aria-label={isSaved ? 'Remove saved property' : 'Save property'}
-  aria-pressed={isSaved}
-  className="absolute right-4 top-4 z-10 cursor-pointer text-2xl transition"
->
-  <FiHeart
-    fill={isSaved ? 'red' : 'none'}
-    color={isSaved ? 'red' : 'white'}
-  />
-</button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSave(property)}
+                      aria-label={isSaved ? 'Remove saved property' : 'Save property'}
+                      aria-pressed={isSaved}
+                      className="absolute right-4 top-4 z-10 cursor-pointer text-2xl transition"
+                    >
+                      <FiHeart
+                        fill={isSaved ? 'red' : 'none'}
+                        color={isSaved ? 'red' : 'white'}
+                      />
+                    </button>
                   </div>
 
                   <div className="p-5">
@@ -404,9 +404,9 @@ const Home = () => {
                     </p>
                   </div>
 
-                  <a href="/experiences" className="rounded-full bg-emerald-50 p-3 text-emerald-900 transition hover:bg-emerald-900 hover:text-white">
+                  <Link to="/experiences" className="rounded-full bg-emerald-50 p-3 text-emerald-900 transition hover:bg-emerald-900 hover:text-white">
                     <FiArrowRight />
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -468,9 +468,13 @@ const Home = () => {
               Welcome travellers, showcase your property and create
               opportunities by becoming a Roamly host.
             </p>
-            <button className="mt-8 flex w-fit items-center gap-3 rounded-full bg-emerald-900 px-7 py-4 font-semibold text-white transition hover:bg-emerald-800">
+
+            <Link
+              to="/host"
+              className="mt-8 flex w-fit items-center gap-3 rounded-full bg-emerald-900 px-7 py-4 font-semibold text-white transition hover:bg-emerald-800"
+            >
               Become a host <FiArrowRight />
-            </button>
+            </Link>
           </div>
 
           <div className="min-h-80">
@@ -500,17 +504,17 @@ const Home = () => {
             <h3 className="mb-5 font-bold">Explore</h3>
             <div className="flex flex-col gap-4 text-sm text-gray-400">
               <Link to="/stays" className="hover:text-white">Find stays</Link>
-              <a href="#experiences" className="hover:text-white">Experiences</a>
-              <a href="#destinations" className="hover:text-white">Destinations</a>
+              <Link to="/experiences" className="hover:text-white">Experiences</Link>
+              <Link to="/destinations" className="hover:text-white">Destinations</Link>
             </div>
           </div>
 
           <div>
             <h3 className="mb-5 font-bold">Company</h3>
             <div className="flex flex-col gap-4 text-sm text-gray-400">
-              <a href="/about" className="hover:text-white">About us</a>
-              <a href="/contact" className="hover:text-white">Contact</a>
-              <a href="#host" className="hover:text-white">Become a host</a>
+              <Link to="/about" className="hover:text-white">About us</Link>
+              <Link to="/contact" className="hover:text-white">Contact</Link>
+              <Link to="/host" className="hover:text-white">Become a host</Link>
             </div>
           </div>
 

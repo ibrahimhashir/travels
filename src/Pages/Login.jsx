@@ -1,7 +1,13 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
+import {
+  FiMail,
+  FiLock,
+  FiArrowRight,
+  FiEye,
+  FiEyeOff,
+} from 'react-icons/fi'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '../firebase/config'
@@ -16,6 +22,7 @@ const Login = () => {
   })
 
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -50,7 +57,6 @@ const Login = () => {
 
       alert('Login successful!')
 
-      // 1. Preserve stay booking redirect
       if (pendingState.stayBooking) {
         navigate(
           pendingState.from ||
@@ -64,7 +70,6 @@ const Login = () => {
         )
       }
 
-      // 2. Preserve experience booking redirect
       else if (pendingState.bookExperienceId) {
         navigate(
           pendingState.from ||
@@ -78,17 +83,14 @@ const Login = () => {
         )
       }
 
-      // 3. Return users to the page they requested
       else if (pendingState.from) {
         navigate(pendingState.from, { replace: true })
       }
 
-      // 4. Admin dashboard
       else if (userData.role === 'admin') {
         navigate('/admin', { replace: true })
       }
 
-      // 5. Normal user dashboard
       else {
         navigate('/dashboard', { replace: true })
       }
@@ -114,6 +116,7 @@ const Login = () => {
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 bg-white">
+
       <div className="hidden md:block relative">
         <img
           src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1200"
@@ -134,6 +137,7 @@ const Login = () => {
 
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
+
           <Link to="/" className="text-3xl font-extrabold text-emerald-800">
             roamly.
           </Link>
@@ -147,6 +151,7 @@ const Login = () => {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+
             <div>
               <label className="block text-sm font-semibold mb-2">
                 Email Address
@@ -176,7 +181,7 @@ const Login = () => {
                 <FiLock className="text-gray-400" />
 
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
@@ -184,6 +189,15 @@ const Login = () => {
                   required
                   className="w-full p-4 outline-none"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-gray-400 hover:text-emerald-800"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
+                </button>
               </div>
             </div>
 
@@ -195,6 +209,7 @@ const Login = () => {
               {loading ? 'Logging in...' : 'Login'}
               {!loading && <FiArrowRight />}
             </button>
+
           </form>
 
           <p className="text-center text-gray-500 mt-7">
@@ -211,6 +226,7 @@ const Login = () => {
           <p className="text-center text-sm text-gray-400 mt-8">
             © 2026 Roamly. All rights reserved.
           </p>
+
         </div>
       </div>
     </div>

@@ -1,7 +1,14 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { FiUser, FiMail, FiLock, FiArrowRight } from 'react-icons/fi'
+import {
+  FiUser,
+  FiMail,
+  FiLock,
+  FiArrowRight,
+  FiEye,
+  FiEyeOff,
+} from 'react-icons/fi'
 
 import {
   createUserWithEmailAndPassword,
@@ -27,6 +34,7 @@ const SignUp = () => {
   })
 
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -41,7 +49,6 @@ const SignUp = () => {
     try {
       setLoading(true)
 
-      // Create Firebase Authentication account
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email,
@@ -50,12 +57,10 @@ const SignUp = () => {
 
       const user = userCredential.user
 
-      // Update user's display name
       await updateProfile(user, {
         displayName: formData.name.trim(),
       })
 
-      // Create user profile in Firestore
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         name: formData.name.trim(),
@@ -202,7 +207,7 @@ const SignUp = () => {
                 <FiLock className="text-gray-400" />
 
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
@@ -211,6 +216,15 @@ const SignUp = () => {
                   required
                   className="w-full p-4 outline-none"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-gray-400 hover:text-emerald-800"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
+                </button>
               </div>
             </div>
 
